@@ -5,6 +5,7 @@ import { lankaM, langat, raideM, kiskoPala, kiskot, kiskoT, laituri, bussireuna,
 import { teeKatuelama } from './katuelama.js';
 import { asemaU } from './asemavalo.js';
 import { levitaRaiteet } from './raidevali.js';
+import { etsiVaihteet } from './vaihteet.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -290,7 +291,7 @@ const PA = ['#b9c79f', '#dd9f84', '#e2bd72', '#a9bac4', '#d9aca0', '#f0e9d8', '#
 const PASTELLI = (x, y, v, t, c) => { if (t !== 'r' && t !== 'o' || v < 1880) return c; const a = AL.findIndex(q => x > q[0] && x < q[1] && y > q[2] && y < q[3] && v < q[4]); if (a < 0) return c; const h = Math.abs(Math.sin(x * 7.13 + y * 3.77) * 9173.3) % 1, P = a === 3 && v > 1922 ? TO : PA; return h < .86 ? '#' + new C(c).lerp(new C(P[Math.floor(h / .86 * P.length)]), .82).getHexString() : c; };
 export function rakennaMaailma(d, vari_, laatu) { muokkaaTalot(d);
   const G = new THREE.Group(), U = { uYo: { value: 0 }, uTop: { value: new C() }, uHor: { value: new C() }, uTal: { value: new C() }, uLumi: { value: 0 } };
-  sivuLaiturit(d); levitaRaiteet(d);
+  sivuLaiturit(d); etsiVaihteet(d); levitaRaiteet(d);
   const mid = d.path[d.path.length >> 1], OX = Math.round(mid[0]), OY = Math.round(mid[1]);
   G.userData.o = [OX, OY];
   // siirto lähelle origoa
@@ -598,8 +599,8 @@ export function teeValot(scene, renderer) {
   const L = { katot(l, y) { for (let i = 0; i < 8; i++) { const q = l[i]; if (q) pu.aj.value[i].set(q[0], q[1], q[2], q[3]); else pu.aj.value[i].w = 0; } pu.ky.value = y + 3.35; }, sun, hemi, sky, rain, snow, leh, lamput: lah.map(h => h.p), dir: new V3(), yo: 0 };
   L.tarkkuus = q => { if (q === TL) return; TL = q; KO = q > 1 ? 118 : 80; k.left = k.bottom = -KO; k.right = k.top = KO; k.updateProjectionMatrix(); sun.shadow.mapSize.setScalar(q > 1 ? 4096 : 2048); sun.shadow.map?.dispose(); sun.shadow.map = null; L.varjot(); };
   L.varjot = () => { lah.forEach((h, i) => { h.p.castShadow = i < 2 && TL > 1 && L.yo > .3; h.p.visible = L.yo > .3; }); };
-  L.aseta = (W, aika, saa, liuku = false) => { if (!liuku) { siirto = null; L.liuku = 0; L.maara = { sade: saa === 'sade' ? 1 : 0, lumi: saa === 'lumi' ? 1 : 0 }; maarat(); }
-    const A = AJAT[aika], S = SAAT[saa], az = A.az * Math.PI / 180, al = A.alt * Math.PI / 180, u = sky.material.uniforms, yo = Math.max(A.yo, saa === 'selkea' ? 0 : A.yo > .3 ? .8 : .22);
+  L.aseta = (W, aika, saa, liuku = false, muoto) => { muoto ||= L.muoto?.(saa); if (!liuku) { siirto = null; L.liuku = 0; L.maara = { sade: saa === 'sade' ? 1 : 0, lumi: saa === 'lumi' ? 1 : 0 }; maarat(); }
+    const A = AJAT[aika], S = muoto ? { ...SAAT[saa], ...muoto } : SAAT[saa], az = A.az * Math.PI / 180, al = A.alt * Math.PI / 180, u = sky.material.uniforms, yo = Math.max(A.yo, saa === 'selkea' ? 0 : A.yo > .3 ? .8 : .22);
     L.dir.set(Math.sin(az) * Math.cos(al), Math.sin(al), -Math.cos(az) * Math.cos(al)); L.yo = yo; L.lumi = S.snow; L.marka = S.snow ? 0 : S.wet > .8 ? 1 : saa === 'sumu' ? .55 : { aamu: .4, paiva: 0, ilta: .55, yo: .6 }[aika] || 0; uMarka.value = L.marka; L.varjot(); if (!liuku) for (const h of lah) { h.l = null; h.k = 0; h.p.intensity = 0; }
     const top = new C(A.top), hor = new C(A.hor), dim = A.yo > .9 ? .2 : A.yo > .3 ? .62 : 1; if (S.tint) { const t = new C(S.tint).multiplyScalar(dim); top.lerp(t, .92); hor.lerp(t, .9); }
     u.top.value.copy(top); u.hor.value.copy(hor); u.sun.value.copy(L.dir); u.sc.value.set(A.sun).multiplyScalar(A.yo > .9 ? .35 : 1); u.cl.value = S.cloud; u.yo.value = A.yo; u.disc.value = A.yo > .9 ? .12 : 1; u.cc.value.copy(hor).lerp(new C('#ffffff'), A.yo > .9 ? 0 : .35).multiplyScalar(S.tint ? .82 : .95);
@@ -619,7 +620,7 @@ export function teeValot(scene, renderer) {
   // ---- sään liukuva vaihto: kaikki arvot otetaan talteen, uusi sää asetetaan ja arvot liu'utetaan vanhasta uuteen ----
   let siirto = null; const maarat = () => { rain.geometry.setDrawRange(0, Math.round(rain.geometry.attributes.position.count / 2 * L.maara.sade) * 2); snow.geometry.setDrawRange(0, Math.round(snow.geometry.attributes.position.count * L.maara.lumi)); };
   const keraa = W => { const l = [], v = c => c && l.push([c, null, c.clone()]), n = (o, k) => o && typeof o[k] === 'number' && l.push([o, k, o[k]]), u = sky.material.uniforms; for (const k of ['top', 'hor', 'sc', 'cc']) if (u[k].value.isColor || u[k].value.isVector3) v(u[k].value); for (const k of ['cl', 'yo', 'disc']) n(u[k], 'value'); v(sun.color); v(hemi.color); v(hemi.groundColor); v(gr.material.color); v(tal.material.uniforms.k.value); n(tal.material.uniforms.yo, 'value'); n(uMarka, 'value'); n(L, 'marka'); n(L, 'yo'); n(AALTO.uAal, 'value'); if (pu.col.value) v(pu.col.value); if (W) { for (const k in W.U) { const q = W.U[k]; if (typeof q?.value === 'number') n(q, 'value'); else if (q?.value?.isColor || q?.value?.isVector3) v(q.value); } const nahty = new Set(); for (const m of [...Object.values(W.M).flat(), ...(W.julkisivut || []), ...(W.ads || []), ...(W.kilvet || []), W.sillanValo]) { if (!m?.isMaterial || nahty.has(m)) continue; nahty.add(m); v(m.color); for (const k of ['roughness', 'opacity', 'emissiveIntensity', 'envMapIntensity']) n(m, k); if (m.normalScale) v(m.normalScale); } } return l; };
-  L.vaihda = (W, aika, saa, sek) => { const a = keraa(W), pa = { ...L.peru, c: L.peru.c.clone() }; L.aseta(W, aika, saa, true); const b = keraa(W), pb = { ...L.peru, c: L.peru.c.clone() }, l = []; for (let i = 0; i < a.length; i++) { const [o, k, x] = a[i], y = b[i][2]; if (k ? x !== y : !x.equals(y)) l.push([o, k, x, y]); } siirto = { l, pa, pb, n: 0, e: 0 }; L.liuku = sek + 12; L.siirry(0, 0); };
+  L.vaihda = (W, aika, saa, sek, muoto = {}) => { const a = keraa(W), pa = { ...L.peru, c: L.peru.c.clone() }; L.aseta(W, aika, saa, true, muoto); const b = keraa(W), pb = { ...L.peru, c: L.peru.c.clone() }, l = []; for (let i = 0; i < a.length; i++) { const [o, k, x] = a[i], y = b[i][2]; if (k ? x !== y : !x.equals(y)) l.push([o, k, x, y]); } siirto = { l, pa, pb, n: 0, e: 0 }; L.liuku = sek + 12; L.siirry(0, 0); };
   L.siirry = (k, dt) => { if (!siirto) return; const s = siirto, q = k * k * (3 - 2 * k); for (const [o, i, a, b] of s.l) if (i) o[i] = a + (b - a) * q; else o.copy(a).lerp(b, q); const p = L.peru; for (const i of ['s', 'h', 'e', 'f']) p[i] = s.pa[i] + (s.pb[i] - s.pa[i]) * q; p.c.copy(s.pa.c).lerp(s.pb.c, q); s.e += dt; if (s.e > .9 && !L.tunneli) { s.e = 0; ilma(s.n++ & 1); } if (k >= 1) { ilma(0); s.loppu = 1; siirto = null; L.viela = 1; } };
   L.maaraan = (n, m) => { L.maara[n] = m; maarat(); };
   L.paivita = (t, cam, foc, vel, W, dt = .016) => { if (L.liuku > 0) L.liuku -= dt; if (L.viela && (L.viela += 1) > 20) { L.viela = 0; ilma(1); }

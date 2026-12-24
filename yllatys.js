@@ -69,6 +69,35 @@ export function teeYllatys() {
       for (const a of P.autot) { const dx = a.x - P.x, dz = a.z - P.z, f = dx * fx + dz * fz, l = Math.abs(dx * -fz + dz * fx); if (f < 6 || f > 58 || l > 1.7 || a.v < 4 || a.dx * fx + a.dz * fz < .92 || a.haamu > 0) continue; if (f < m) { m = f; c = a; } } if (!c) return null;
       const vali = m - (T.ratikka ? 3 : 8.6) - c.L; if (vali < P.v * 1.25 + P.v * P.v / (2 * b) - c.v * c.v / 12 + 2.5) return null; c.hata = rnd(1.5, 2.6); const E = { laji: 'akki', a: c, t: 0, akt: 1, vih: 'Edellä ajava jarruttaa!' }; E.askel = dt => { E.t += dt; E.akt = c.hata > 0 ? 1 : 0; return E.t < 6; }; E.loppu = () => { c.hata = 0; }; return E;
     },
+    // jakeluauto tai taksi seisoo kiskoilla tai kaistalla hätävilkut päällä. Soittokello tai odotus saa sen liikkeelle
+    jakelu(P) {
+      const D = matka(P); if (P.v < 3 || D > 95 || !T.LI.seisova) return null; const ty = Math.random() < .68 ? 'paketti' : 'farkku', q = T.LI.seisova(P, D * 1.25 + 12, D * 1.25 + 95, ty); if (!q) return null; const { a, s } = q; if (!rauha(s, P)) { P.autot.splice(P.autot.indexOf(a), 1); return null; } a.hataV = 1; if (ty === 'farkku') a.taksi = true;
+      const k = reuna(s, 1), E = { laji: 'jakelu', s, a, t: 0, vaihe: 'seis', od: 0, v0: P.v, vih: T.ratikka ? 'Auto seisoo kiskoilla, pysähdy ja soita kelloa (H)' : 'Auto seisoo kaistalla, pysähdy ja anna äänimerkki (H)' }, p0 = piste(s + 1, k + 1.3); let p = null; if (k < 11 && T.W.cell(p0.x, p0.z) === 0 && !T.W.umpi?.(p0.x, p0.z)) { p = T.ihm.uusi(p0.x, p0.z); p.tila = 'tap'; p.v = 0; p.y = .15; p.th = p0.th + Math.PI / 2; p.la = null; P.ihm.push(p); E.k = k + 1.3; }
+      E.kutsu = () => { if (E.vaihe === 'seis' && s - P.s < 60) { E.vaihe = 'kuski'; E.soi = 1; } };
+      E.askel = (dt, P) => { E.t += dt; const ds = s - P.s; if (!P.autot.includes(a) || E.t > 90) return false; a.od = a.se = 0; E.akt = ds > 0 && ds < Math.max(45, matka(P) * 1.15) && E.vaihe !== 'lahti' ? 1 : 0; if (ds < -12) return false;
+        if (E.vaihe === 'seis') { if (P.v < 1.2 && ds < 40 && (E.od += dt) > 9) E.vaihe = 'kuski'; }
+        else if (E.vaihe === 'kuski') { let perilla = true; if (p) { const kohde = 1.35, d = kohde - E.k; E.k += clamp(d, -2.1 * dt, 2.1 * dt); const w = piste(s + 1, E.k), hx = w.x - p.x, hz = w.z - p.z; p.x = w.x; p.z = w.z; p.v = 2.1; p.tie = E.k < k; p.k += dt * 9.6; if (hx * hx + hz * hz > 1e-8) p.th += kul(Math.atan2(-hx, -hz) - p.th) * Math.min(1, dt * 9); const c = T.W.cell(p.x, p.z) === 1; p.y += ((c ? .02 : .15) - p.y) * Math.min(1, dt * 10); perilla = Math.abs(d) < .06; } if (perilla) { E.vaihe = 'lahto'; E.lt = 1.1; if (p) { const i = P.ihm.indexOf(p); if (i >= 0) P.ihm.splice(i, 1); p = null; } } }
+        else if (E.vaihe === 'lahto') { if ((E.lt -= dt) <= 0) { E.vaihe = 'lahti'; a.odota = 0; a.hataV = 0; a.tor = 0; a.rohkea = 5; a.meno = 3; if (E.soi) T.pist('Soitit kelloa ajoissa, auto lähti pois edestä', 30, 1); E.lt = 5; } }
+        else if ((E.lt -= dt) <= 0) return false; return true; };
+      E.loppu = () => { a.odota = 0; a.hataV = 0; if (p) { p.tie = false; p.tila = 'kavely'; p.s = s; p.sd = 1; p.off = Math.max(E.k, k + .7); p.dir = 1; p.sp = 1.3; } }; return E;
+    },
+    // edellä ajava jää odottamaan vasemmalle kääntymistä ajouralle
+    kaantyja(P) {
+      if (P.v < 3) return null; const fx = -Math.sin(P.th), fz = -Math.cos(P.th), b = Math.max(.6, Math.min((T.ratikka ? 2.9 : 6.4) * .8, Math.min(P.pito || .3, P.pitoE || 1) * 9.81 * .76)); let c = null, m = 1e9; for (const a of P.autot) { const dx = a.x - P.x, dz = a.z - P.z, f = dx * fx + dz * fz, l = Math.abs(dx * -fz + dz * fx); if (f < 14 || f > 85 || l > 1.7 || a.ty === 'bussi' || a.dx * fx + a.dz * fz < .92 || a.haamu > 0 || a.odota) continue; if (f < m) { m = f; c = a; } } if (!c) return null;
+      if (m - 8 - c.L < P.v * 1.6 + P.v * P.v / (2 * b) + 6) return null; c.hata = rnd(9, 13); c.vasV = 1; const E = { laji: 'kaantyja', a: c, t: 0, akt: 1, vih: 'Auto odottaa kääntymistä ' + (T.ratikka ? 'kiskoilla' : 'kaistalla') + ', pysähdy (H)' }; E.kutsu = () => { if (c.hata > 2.5) { c.hata = 2.2; E.soi = 1; } }; E.askel = dt => { E.t += dt; c.od = c.se = 0; E.akt = c.hata > 0 ? 1 : 0; return c.hata > 0 && P.autot.includes(c); }; E.loppu = () => { c.hata = 0; c.vasV = 0; c.meno = 3; if (E.soi) T.pist('Soitit kelloa ajoissa, auto lähti pois edestä', 20); }; return E;
+    },
+    // pyöräilijä tulee sivulta kadun yli
+    pyora(P) {
+      const D = matka(P); if (P.v < 4 || D > 90 || !T.PYO) return null;
+      for (let i = 0; i < 16; i++) { const s = P.s + Math.max(D * 1.35, 56) + rnd(36), m = Math.random() < .7 ? 1 : -1; if (!rauha(s, P)) continue; const k = reuna(s, m), o = reuna(s, -m); if (k > 9.5 || o > 11 || k < 1.9) continue; let ok = true; for (let u = .4; u < 6.5; u += .8) for (const w of [m * (k + u), -m * (o + u * .5)]) { const q = piste(s, w); if (T.W.cell(q.x, q.z) !== 0 || T.W.umpi?.(q.x, q.z) || T.W.talo?.(q.x, q.z)) ok = false; } if (!ok) continue; const k0 = k + 6, sp = rnd(4, 5), c = T.PYO.risteava(s, m, k0), E = { laji: 'pyora', s, c, t: 0, vaihe: 'odotus', k: k0 * m, v0: P.v, vih: 'Pyöräilijä tulee eteen, jarruta!' };
+        E.askel = (dt, P) => { E.t += dt; const ds = s - P.s, la = E.k * m, b = Math.max(.5, Math.min((T.ratikka ? 2.9 : 6.4) * .8, Math.min(P.pito || .3, P.pitoE || 1) * 9.81 * .76)), pys = P.v * P.v / (2 * b) + 3.5; if (E.t > 70 || ds < -26) return false;
+          if (E.vaihe === 'odotus') { c.v = 0; if (ds < -2) return false; if (P.v < 2.5) return true; if (ds < matka(P) * 1.08 + P.v * .55) { if (ds < matka(P) * .8) return false; E.vaihe = 'tulee'; E.v0 = P.v; } return true; }
+          if (E.vaihe === 'tulee') { E.akt = ds > -1 && la < k + 2.5 && la > -3 ? 1 : 0; const pysty = ds > 0 && ds < pys && la > 2.3 && P.v > 1.2 && P.v > E.v0 * .55; if (pysty && la < 3.4) { E.vaihe = 'jarrutti'; T.pist('Vaaratilanne, pyöräilijä ehti juuri jarruttaa', -150, -8); return true; } c.v += clamp(sp * (E.hop > 0 ? 1.4 : 1) - c.v, -5 * dt, 3.5 * dt); E.hop = Math.max(0, (E.hop || 0) - dt); if (Math.abs(la) < 1.7 && ds < 1.3 && ds > -1.5 && P.v > .9 && !E.lahi) { E.lahi = 1; T.pist('Vaaratilanne, pyöräilijä väisti viime hetkellä', -300, -15); P.v *= .45; P.aT = 0; T.isku(); E.k -= m * 1.8; } }
+          else { c.v += clamp(0 - c.v, -7 * dt, 0); E.akt = 0; if (ds < -(P.pit || 14) - 2 || P.v < 1 && ds > 1) E.vaihe = 'tulee', E.v0 = 99; }
+          E.k -= m * c.v * dt; c.k = E.k; c.s = s; if (la < -(o + 3)) { if (!E.lahi && P.v < E.v0 * .72 && ds > -2 && E.v0 < 90) T.pist('Reagoit ajoissa, pyöräilijä ehti yli', 80, 2); return false; } return true; };
+        E.loppu = () => T.PYO.poista(c); return E; }
+      return null;
+    },
     // sivukadulta tuleva ei väistäkään
     kiila(P) {
       const D = matka(P), fx = -Math.sin(P.th), fz = -Math.cos(P.th); if (P.v < 4) return null;
@@ -83,9 +112,9 @@ export function teeYllatys() {
     askel(dt, P) {
       if (!T || T.demo || P.metro) return; if (e) { let ok = false; try { ok = e.askel(dt, P); } catch (x) { console.error(x); } if (e.akt) P.hataT = 2.5; if (!ok) { e.loppu(); e = null; seur = vali(); } }
       P.hataT = Math.max(0, (P.hataT || 0) - dt); if (e || P.ovi || P.v < 2.5) return; if (!T.TAP.kay().some(q => q.nimi === 'halytys') && (P.lapN || 0) < 3 && Math.random() < dt * [.12, .5, .8][T.vilkas ?? 1]) { e = LAJIT.lapsi(P); if (e) { P.lapN = (P.lapN || 0) + 1; seur = Math.max(seur, 25); return; } } seur -= dt; if (seur > 0) return; if (T.TAP.kay().some(q => q.nimi === 'halytys')) { seur = 6; return; }
-      const L = ['jalka', 'jalka', 'sivu', 'sivu', 'sivu', 'parkki', 'parkki', 'akki', 'akki', 'kiila'].filter(n => n !== edel).sort(() => Math.random() - .5); for (const n of L) { e = LAJIT[n](P); if (e) { edel = n; return; } } seur = 1.5;
+      const L = ['pyora', 'pyora', 'jakelu', 'jakelu', T.ratikka ? 'jakelu' : 'pyora', 'kaantyja', 'jalka', 'jalka', 'sivu', 'sivu', 'sivu', 'parkki', 'parkki', 'akki', 'akki', 'kiila'].filter(n => n !== edel).sort(() => Math.random() - .5); for (const n of L) { e = LAJIT[n](P); if (e) { edel = n; return; } } seur = 1.5;
     },
-    soitto() { if (e?.laji === 'lapsi' && e.vaihe === 'tiella' && !e.sel) e.vaihe = 'takaisin'; if (e?.laji === 'jalka' && e.vaihe === 'tiella') { e.seis = 0; e.huom = 1; e.hop = 2; } },
-    vihje: () => e?.akt ? e.vih : '', este(P) { return (e?.laji === 'jalka' || e?.laji === 'lapsi') && e.akt ? e.s - 4 : 1e9; }
+    soitto() { e?.kutsu?.(); if (e?.laji === 'pyora') e.hop = 1.5; if (e?.laji === 'lapsi' && e.vaihe === 'tiella' && !e.sel) e.vaihe = 'takaisin'; if (e?.laji === 'jalka' && e.vaihe === 'tiella') { e.seis = 0; e.huom = 1; e.hop = 2; } },
+    vihje: () => e?.akt ? e.vih : '', este(P) { return (e?.laji === 'jalka' || e?.laji === 'lapsi' || e?.laji === 'pyora') && e.akt ? e.s - 4 : 1e9; }
   };
 }
