@@ -11,7 +11,6 @@ Itsenäinen harrastepeli, ei HSL:n tuote.
 - Reitit, pysäkit ja aikataulut: HSL, CC BY 4.0
 - Rakennukset ja puut: Helsingin kaupunki, CC BY 4.0
 - Kadut ja vesistöt: © OpenStreetMapin tekijät, ODbL
-- Sääennuste: Open-Meteo, CC BY 4.0
 - Kirjasin: Barlow, SIL Open Font License 1.1
 
 Äänien tekijät ja lisenssit luetellaan pelin kohdassa Tietolähteet.

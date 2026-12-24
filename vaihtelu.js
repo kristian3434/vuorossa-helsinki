@@ -30,19 +30,17 @@ export const muoto = v => onko(v) ? TILA[Q[v]?.t]?.muoto : undefined;
 export const arvo = v => { if (onko(v)) Q[v] = uusi(v); };
 export const maarat = v => { const q = Q[v], l = q && laji(q.t); return { sade: l === 'sade' ? q.m : 0, lumi: l === 'lumi' ? q.m : 0 }; };
 const kohde = t => TILA[t] || {};
-let auto_ = null; const LUMI_ = { lumi: 1, talvi: 1 }, AUTOSAA = ['selkea', 'pilvi', 'sumu', 'kostea', 'sade'], autoEhto = () => { const n = auto_(); return { T: n.T, mj: n.mj, soh: n.T !== undefined && n.T < -6 ? 0 : 1 }; };
-export function alku(v, auto) { auto_ = v === 'auto' && auto || null; if (auto_) { const n = auto_(); Q.auto = { t: n.saa, m: laji(n.saa) ? n.voima : 0 }; S = { v: 'auto', t: 20, siirto: null }; const k = autoEhto(); ehto.T = k.T; ehto.mj = k.mj; ehto.soh = k.soh; ehto.jaa = 0; return; } S = onko(v) ? { v, t: v === 'vaihtelevan' ? rnd(30, 50) : rnd(45, 80), siirto: null } : null; const k = S ? kohde((Q[v] ||= uusi(v)).t) : {}; ehto.T = k.T; ehto.mj = k.mj || 0; ehto.soh = k.soh ?? 1; ehto.jaa = k.jaa || 0; }
-export function lopeta() { S = auto_ = null; ehto.T = undefined; ehto.mj = ehto.jaa = 0; ehto.soh = 1; }
+export function alku(v) { S = onko(v) ? { v, t: v === 'vaihtelevan' ? rnd(30, 50) : rnd(25, 45), siirto: null } : null; const k = S ? kohde((Q[v] ||= uusi(v)).t) : {}; ehto.T = k.T; ehto.mj = k.mj || 0; ehto.soh = k.soh ?? 1; ehto.jaa = k.jaa || 0; }
+export function lopeta() { S = null; ehto.T = undefined; ehto.mj = ehto.jaa = 0; ehto.soh = 1; }
 export function askel(dt, x) { // x: P, W, valot, toast, ulkona
-  if (!S) return; const q = Q[S.v], P = x.P, nopea = S.v === 'vaihtelevan'; { const k = auto_ ? autoEhto() : kohde(S.siirto ? S.siirto.b : q.t), l = (n, s) => { const b = k[n] ?? (n === 'soh' ? 1 : 0); ehto[n] += Math.max(-dt / s, Math.min(dt / s, b - ehto[n])); }; l('mj', (k.mj || 0) > ehto.mj ? 16 : 22); l('soh', 45); l('jaa', 25); if (k.T === undefined) ehto.T = undefined; else ehto.T = ehto.T === undefined ? k.T : ehto.T + (k.T - ehto.T) * Math.min(1, dt / 14); }
+  if (!S) return; const q = Q[S.v], P = x.P, nopea = S.v === 'vaihtelevan'; { const k = kohde(S.siirto ? S.siirto.b : q.t), l = (n, s) => { const b = k[n] ?? (n === 'soh' ? 1 : 0); ehto[n] += Math.max(-dt / s, Math.min(dt / s, b - ehto[n])); }; l('mj', (k.mj || 0) > ehto.mj ? 16 : 22); l('soh', 45); l('jaa', 25); if (k.T === undefined) ehto.T = undefined; else ehto.T = ehto.T === undefined ? k.T : ehto.T + (k.T - ehto.T) * Math.min(1, dt / 14); }
   if (S.siirto) { const u = S.siirto; u.t += dt; const k = Math.min(1, u.t / u.kesto), la = laji(u.a), lb = laji(u.b), r = (a, b) => Math.min(1, Math.max(0, (k - a) / (b - a))); if (u.kuva) x.valot.siirry(k, dt);
     // sateen loppuessa sade harvenee ensin, alkaessa taivas tummuu ensin
     let vaihto; if (la && la === lb) { x.valot.maaraan(la, u.m0 + (u.m1 - u.m0) * k); vaihto = k > .5; } else { if (la) x.valot.maaraan(la, u.m0 * (1 - r(0, .45))); if (lb) x.valot.maaraan(lb, u.m1 * r(la ? .45 : .3, .9)); vaihto = lb ? k > (la ? .48 : .33) : la ? k > .44 : k > .4; }
     if (vaihto) P.saa = perus(u.b);
-    if (k >= 1) { q.t = u.b; P.saa = perus(u.b); q.m = u.m1; S.siirto = null; S.t = auto_ ? 15 : nopea ? rnd(40, 80) : rnd(70, 150); } return; }
-  let L = auto_ ? null : SEUR[S.v][q.t], mA; if (!auto_ && !L || (S.t -= dt) > 0 || !x.ulkona) return;
-  if (auto_) { S.t = 15; const n = auto_(); mA = laji(n.saa) ? n.voima : 0; if (n.saa === q.t && Math.abs(mA - q.m) < .2 || !(LUMI_[n.saa] ? LUMI_[q.t] : AUTOSAA.includes(n.saa) && AUTOSAA.includes(q.t))) return; L = [n.saa]; } // oikea sää muuttui: lumi ei ilmesty eikä katoa kesken matkan
-  const a = q.t; let b = ota(L); if (!auto_ && b === 'sumu' && P.aika === 'paiva') b = 'sade'; let m1 = auto_ ? mA : laji(b) ? voima() : 0; if (!auto_ && a === b && Math.abs(m1 - q.m) < .25) m1 = q.m > .7 ? .4 : 1;
+    if (k >= 1) { q.t = u.b; P.saa = perus(u.b); q.m = u.m1; S.siirto = null; S.t = nopea ? rnd(40, 80) : rnd(45, 95); } return; }
+  const L = SEUR[S.v][q.t]; if (!L || (S.t -= dt) > 0 || !x.ulkona) return;
+  const a = q.t; let b = ota(L); if (b === 'sumu' && P.aika === 'paiva') b = 'sade'; let m1 = laji(b) ? voima() : 0; if (a === b && Math.abs(m1 - q.m) < .25) m1 = q.m > .7 ? .4 : 1;
   const n = a === b ? b + (m1 > q.m ? 'Y' : 'E') : a === 'kostea' && b === 'sade' ? 'sadeU' : T[b + '0'] ? b + (m1 > .7 ? 1 : 0) : b === 'selkea' && P.valo === 'yo' ? 'selkea_y' : b, kuva = perus(a) !== perus(b) || TILA[a]?.muoto !== TILA[b]?.muoto;
   S.siirto = { a, b, t: 0, kesto: a === b ? 14 : nopea ? rnd(16, 24) : rnd(28, 38), m0: q.m, m1, kuva }; if (kuva) x.valot.vaihda(x.W, P.valo || P.aika, perus(b), S.siirto.kesto, TILA[b]?.muoto || {}); x.toast(T[n]);
 }
