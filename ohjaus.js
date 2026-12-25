@@ -18,7 +18,7 @@ const lataa = () => haettu ||= fetch('ohjaus.json').then(r => r.ok ? r.json() : 
 export function alku(x) { X = x; Q = { t: 0, seur: 55 + Math.random() * 50, kay: null, ollut: new Set(), lupa: null, odota: null, raja: null }; $('ohjaus').hidden = true; if (!x.demo) lataa(); }
 export const lopeta = () => { $('ohjaus').hidden = true; if (Q) Q.kay = null; try { puh?.stop(); } catch {} };
 export const tila = () => Q, auki = () => !!Q?.kay;
-function soita(k) { // radion ääni: kapea taajuusalue, pieni kohina ja napsahdus alussa ja lopussa
+export function soita(k) { // radion ääni: kapea taajuusalue, pieni kohina ja napsahdus alussa ja lopussa
   const { Ä, as } = X, c = Ä.c; if (!c || !as.aani) return; Ä.suhina?.(.07, 2600, .12); if (!as.puhe || !B.j?.[k]) { Ä.piippi?.(1180, .09, .06); Ä.piippi?.(1560, .12, .06, 'sine', .11); return; }
   (B[k] ||= c.decodeAudioData(Uint8Array.from(atob(B.j[k]), q => q.charCodeAt(0)).buffer)).then(b => { try { puh?.stop(); } catch {} Ä.hiljaa?.(); const s = c.createBufferSource(), h = c.createBiquadFilter(), l = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; h.type = 'highpass'; h.frequency.value = 420; l.type = 'lowpass'; l.frequency.value = 3200; g.gain.value = .78; s.connect(h).connect(l).connect(g).connect(Ä.N().m); s.start(c.currentTime + .1); puh = s; s.onended = () => { if (puh === s) puh = null; Ä.suhina?.(.06, 2400, .1); }; }).catch(() => {});
 }

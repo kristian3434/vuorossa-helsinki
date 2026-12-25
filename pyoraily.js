@@ -63,6 +63,7 @@ export function teePyoraily(scene) {
         const fx = -Math.sin(c.th), fz = -Math.cos(c.th); for (const a of E) { const dx = a.x - c.x, dz = a.z - c.z, f = dx * fx + dz * fz - a.L, l = Math.abs(dx * -fz + dz * fx); if (f > -a.L * 1.6 && f < 7 && l < 1.45) vT = Math.min(vT, f < 1.4 ? 0 : Math.max(0, a.v) + f * .4); } for (const o of C) if (o !== c && o.d === c.d && !o.risti && Math.abs(o.k - c.k) < .8) { const f = (o.s - c.s) * c.d; if (f > 0 && f < 6) vT = Math.min(vT, f < 2.3 ? 0 : o.v); } for (const h of p.ihm) if (h.tie) { const dx = h.x - c.x, dz = h.z - c.z, f = dx * fx + dz * fz; if (f > 0 && f < 6 && Math.abs(dx * -fz + dz * fx) < 1) vT = Math.min(vT, f < 2 ? 0 : 1.5); }
         // ajoneuvon perään ei ajeta: odotetaan, kunnes se liikkuu
         if (c.d > 0 && ds < -(p.pit || 14) && ds > -(p.pit || 14) - 6 && Math.abs(c.k - si) < 1.7) vT = Math.min(vT, Math.max(0, p.v));
+        /* kaistalle jumiin jäänyt nousee satulasta ja taluttaa pyörän jalkakäytävän puolelle */ c.juT = c.d > 0 && c.v < .2 && ds > 0 && ds < 130 && !(g !== false && g < 6) ? (c.juT || 0) + dt : 0; if (c.juT > 4 && Math.abs(c.k) < 3.2) c.ulos = 1; if (c.ulos) { vT = 0; c.kT = 3.6; c.k += 1.1 * dt * (c.k < 3.55 ? 1 : 0); if (c.k > 3.4 && ds > 60) { C.splice(i, 1); poista(c); continue; } }
         c.v += clamp(vT - c.v, -3.6 * dt, 1.3 * dt); c.s += c.v * c.d * dt; const kv = Math.min(1.5, .25 + c.v * .28) * (c.hop > 0 ? 1.6 : 1); c.k += clamp(c.kT - c.k, -kv * dt, kv * dt); aseta(c, dt);
         for (const v of c.M.valot) v.visible = X.pimea();
         // läheltä piti -tilanne: pyöräilijä väistää viime hetkellä, häneen ei osuta koskaan
@@ -72,10 +73,10 @@ export function teePyoraily(scene) {
     },
     soitto() { const p = X?.P(); if (p) for (const c of C) if (c.d > 0 && c.s - p.s > 0 && c.s - p.s < 45) c.hop = 3.2; },
     // kaistalla ajava pyörä kuljettajan edessä: etäisyys ja sen nopeus
-    edessa() { if (!X || X.metro) return null; const p = X.P(), si = siirto(); let b = null; for (const c of C) { if (c.d < 0 && !c.risti) continue; const ds = c.s - p.s; if (ds < -1 || ds > 75 || Math.abs(c.k - si) > 1.8 && !(c.kaista && Math.abs(c.kT - si) < 1.7)) continue; if (!b || ds < b.d) b = { d: ds, v: c.risti ? 0 : c.v }; } return b; },
+    edessa() { if (!X || X.metro) return null; const p = X.P(), si = siirto(); let b = null; for (const c of C) { if (c.d < 0 && !c.risti || c.ulos && c.k > 1.9) continue; const ds = c.s - p.s; if (ds < -1 || ds > 75 || Math.abs(c.k - si) > 1.8 && !(c.kaista && Math.abs(c.kT - si) < 1.7)) continue; if (!b || ds < b.d) b = { d: ds, v: c.risti ? 0 : c.v }; } return b; },
     kiireinen() { if (!X || X.metro) return false; const p = X.P(); return C.some(c => c.uusiK > 0 && c.s - p.s > 0 && c.s - p.s < 60); },
     vihje() { if (!X || X.metro || X.demo) return ''; const p = X.P(), e = this.edessa(); if (e && !X.ratikka && e.d < 40 && p.v > 3) return 'Pyöräilijä kaistalla, seuraa rauhassa'; if (e && X.ratikka && e.d < 45 && p.v > e.v + 1) return 'Pyöräilijä kiskoilla, hiljennä ja soita kelloa (H)'; if (!X.ratikka) { const si = siirto(); if (p.v > 4 && C.some(c => c.d > 0 && !c.risti && c.s - p.s > 2 && c.s - p.s < 34 && c.k - si - 1.61 < .75 && c.k > 0 && p.v > c.v + 1)) return 'Pyöräilijä edessä, ohita väljästi'; } return ''; },
-    esteet: () => C.map(c => ({ x: c.x, z: c.z, r: .55, vx: -Math.sin(c.th) * c.v, vz: -Math.cos(c.th) * c.v, dx: -Math.sin(c.th), dz: -Math.cos(c.th) })),
+    esteet: () => C.filter(c => !(c.ulos && c.k > 1.7)).map(c => ({ x: c.x, z: c.z, r: .55, vx: -Math.sin(c.th) * c.v, vz: -Math.cos(c.th) * c.v, dx: -Math.sin(c.th), dz: -Math.cos(c.th) })),
     lammita() { if (varasto.length || !scene) return; for (let i = 0; i < 4; i++) { const m = malli(i % 2); m.G.visible = false; varasto.push(m); scene.add(m.G); } },
   };
   return API;

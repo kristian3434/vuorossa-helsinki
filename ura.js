@@ -36,7 +36,7 @@ function teeVuorot() { // päivän lista: lyhyt, keskipitkä ja kokonainen työv
     const q = lahto(l, ai, A, r), tv = ['jarru', 'aika', 'muk', 'puhdas', 'nopeus', 'tarkka', 'kaikki']; O.push({ l, a: A, b: A + pit, tv: koko ? 1 : 0, aika: ai, saa, juhla, lahto: q?.[0] ?? null, klo: q?.[1] ?? { aamu: 490, paiva: 750, ilta: 1050, yo: 1340 }[ai], tav: U.pv === 1 && !i && !U.taso ? 'puhdas' : a(tv), xp: 0 }); }
   U.vuorot = O; talleta();
 }
-export async function alusta(x) { X = x; try { N = await (await fetch('pysnimet.json')).json(); } catch { N = {}; } U = X.muisti.get('ura', null); if (!U || U.v !== 1) U = null; else if (!U.vuorot || U.vuorot.some(v => !X.LINJAT[v.l])) teeVuorot(); }
+export async function alusta(x) { X = x; try { N = await (await fetch('pysnimet.json')).json(); } catch { N = {}; } U = X.muisti.get('ura', null); if (!U || U.v !== 1) U = null; else if (!U.vuorot || U.vuorot.some(v => !X.LINJAT[v.l] || v.b >= (N[v.l] || []).length)) teeVuorot(); for (const v of U?.vuorot || []) if (v.saa === 'sohjo') v.saa = 'vaihtelevat'; }
 export function aloita() { U = UUSI(); teeVuorot(); }
 export const onko = () => !!U, vuoro = i => U.vuorot[i];
 // ---------- vuoron tulos ----------

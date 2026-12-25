@@ -120,7 +120,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
 /* seuraava lähtö: mistä, mihin ja mitä kilpeen */
 .suunta{margin:14px 0 4px;background:#eaf3fa;border-radius:12px;padding:10px 14px;display:grid;gap:7px}.suunta>div{display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:center}.suunta span{color:var(--har);font-size:15px}.suunta b{font:700 20px/1.15 var(--kap)}.suunta output{background:#0c0e10;color:#ffb925;border-radius:7px;padding:5px 11px 6px;font:600 20px/1.1 Barlow,Arial;justify-self:start}
 #pbtn button.vaara{background:#c4281b!important;color:#fff}
-@media(orientation:landscape) and (max-height:520px){.suunta{grid-template-columns:1fr 1fr 1.2fr;padding:7px 11px;margin:6px 0}.suunta>div{grid-template-columns:1fr;gap:1px}}
+@media(orientation:landscape) and (max-height:520px){.suunta{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);column-gap:12px;padding:7px 11px;margin:6px 0}.suunta>div{grid-template-columns:minmax(0,1fr);gap:1px}.suunta b,.suunta output{font-size:16px;overflow-wrap:anywhere;hyphens:auto}}
 .suunta h3{margin:0;font:700 18px/1.2 var(--kap)}@media(orientation:landscape) and (max-height:520px){.suunta h3{grid-column:1/-1}}
 
 #pito{display:block;font:600 13px/1.2 Barlow,Arial,sans-serif;margin-top:3px;color:#d5e0e8;white-space:nowrap;font-variant-numeric:tabular-nums}#pito[hidden]{display:none}#pito.keski{color:#ffd166}#pito.huono{color:#ff9a8c}@media(max-height:520px){#pito{font-size:11px;margin-top:1px}}
@@ -130,3 +130,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
 body:not(.ratikka) #kisko,body.metro #kisko{display:none!important}
 @media(pointer:coarse) and (orientation:portrait) and (max-width:699px){#kisko{right:calc(max(18px,env(safe-area-inset-right)) + 188px);bottom:max(18px,env(safe-area-inset-bottom));height:62px}}
 @media(pointer:coarse) and (min-width:700px) and (min-height:600px){#kisko{width:112px;height:60px;font-size:18px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 182px)}}
+/* matala ruutu: valikon napit eivät jää vihjeen, yläkortin tai mittariston alle */
+@media(orientation:landscape) and (max-height:520px){#hud:has(#pbtn.auki) :is(#vihje,#toastit){visibility:hidden}#pbtn.auki{grid-template-columns:repeat(4,auto)!important}#pbtn.auki #ilma{grid-column:span 2}}
+@media(orientation:landscape) and (max-height:520px) and (max-width:760px){#ylos{max-width:236px!important;min-width:0!important}#pbtn button{padding:0 8px!important;font-size:12.5px!important}#pbtn{gap:5px!important}#hud:has(#pbtn.auki) #ylos{visibility:hidden}}
+@media(pointer:fine) and (orientation:landscape) and (max-height:430px){#pbtn{top:max(14px,env(safe-area-inset-top))!important;right:calc(max(16px,env(safe-area-inset-right)) + 128px)!important;grid-template-columns:repeat(3,auto)!important;gap:6px!important}#pbtn button{height:34px!important}}

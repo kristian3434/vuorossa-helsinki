@@ -34,9 +34,9 @@ export class ValoPass extends Pass {
   aseta(v, fog) { const u = this.m2.uniforms; this.marka = v.marka || 0; u.sumu.value = fog.density; u.aurC.value.copy(v.sun.color).multiplyScalar(v.sun.intensity * .22); u.aur.value.copy(v.dir).transformDirection(this.cam.matrixWorldInverse); u.t.value = performance.now() / 1000 % 1000; this.tunneli = !!v.tunneli; }
   setSize(w, h) { this.w = w; this.h = h; this.ao.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); }
   render(R, kirj, luku) {
-    this.lasi?.(); const c = this.cam, y = this.y, u = this.m2.uniforms; y.tZ.value = luku.depthTexture; y.P.value.copy(c.projectionMatrix); y.iP.value.copy(c.projectionMatrixInverse); u.V.value.copy(c.matrixWorldInverse); u.iV.value.copy(c.matrixWorld);
-    const ao = this.laatu > 1; if (ao) { y.px.value.set(1 / this.ao.width, 1 / this.ao.height); this.fq.material = this.m1; R.setRenderTarget(this.ao); this.fq.render(R); }
-    y.px.value.set(1 / this.w, 1 / this.h); u.tD.value = luku.texture; u.tA.value = this.ao.texture; u.pa.value.set(1 / this.ao.width, 1 / this.ao.height); u.aoK.value = ao ? 1 : 0; u.ma.value = this.tunneli || this.kuiva || this.marka < .99 && !ao ? 0 : this.marka; u.ves.value = this.vesi && ao && !this.tunneli ? 1 : 0; this.fq.material = this.m2; R.setRenderTarget(this.renderToScreen ? null : kirj); this.fq.render(R);
+    luku = this.maailma || luku; this.lasi?.(); const c = this.cam, y = this.y, u = this.m2.uniforms; y.tZ.value = luku.depthTexture; y.P.value.copy(c.projectionMatrix); y.iP.value.copy(c.projectionMatrixInverse); u.V.value.copy(c.matrixWorldInverse); u.iV.value.copy(c.matrixWorld);
+    const ao = this.laatu > 1 && !this.riisu; if (ao) { y.px.value.set(1 / this.ao.width, 1 / this.ao.height); this.fq.material = this.m1; R.setRenderTarget(this.ao); this.fq.render(R); }
+    y.px.value.set(1 / this.w, 1 / this.h); u.tD.value = luku.texture; u.tA.value = this.ao.texture; u.pa.value.set(1 / this.ao.width, 1 / this.ao.height); u.aoK.value = ao ? 1 : 0; u.ma.value = this.riisu || this.tunneli || this.kuiva || this.marka < .99 && !ao ? 0 : this.marka; u.ves.value = this.vesi && ao && !this.tunneli ? 1 : 0; this.fq.material = this.m2; R.setRenderTarget(this.renderToScreen ? null : kirj); this.fq.render(R);
   }
 }
 

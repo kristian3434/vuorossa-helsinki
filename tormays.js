@@ -24,7 +24,7 @@ export function teeTormays() {
   function kiintea(P, o, tap, kisko) { osui.k = null; for (const b of o) { const e = !kisko && W.esteet && [-1, 0, 1].map(k => W.esteet(b.x + b.dx * k * b.l * .8, b.z + b.dz * k * b.l * .8, q => !q[4] && ulos(b, q[0], q[1], q[2]))).find(Boolean); if (e) { osui.k = [e[0], e[1]]; return e[3] || 'puu'; } for (const t of tap) if (irti(b, t)) { osui.k = [t.x, t.z]; return 'auto'; } } return null; }
   // autot erilleen; raskaat = pelaajan ja vastaantulevien vaunujen osat, kiinteät = tapahtumien ajoneuvot
   function erota(P, dt, raskaat, kiinteat) {
-    const A = P.autot, tulos = { osuma: null, kiila: 0 }, B = new Map();
+    const A = P.autot.filter(a => !(a.haamu > 0)), tulos = { osuma: null, kiila: 0 }, B = new Map();
     for (const a of A) { a.ox ??= 0; a.oz ??= 0; a.oth ??= 0; a.tor = Math.max(0, (a.tor || 0) - dt); const k = Math.min(1, a.v * dt * .16); a.ox -= a.ox * k; a.oz -= a.oz * k; a.oth -= a.oth * Math.min(1, a.v * dt * .25); if (Math.abs(a.ox) + Math.abs(a.oz) < .01) a.ox = a.oz = 0; a.x += a.ox; a.z += a.oz; a.th += a.oth; const b = laat(a); b.near = (a.x - P.x) ** 2 + (a.z - P.z) ** 2 < 40000; B.set(a, b); }
     const siirra = (a, b, nx, nz, d, kaanto) => { const x = b.x, z = b.z, ennen = osuuSeinaan(b); b.x += nx * d; b.z += nz * d; if (!ennen && osuuSeinaan(b)) { b.x = x; b.z = z; return false; } a.x += nx * d; a.z += nz * d; a.ox += nx * d; a.oz += nz * d; if (kaanto) { const t = clamp(kaanto, -.05, .05); if (Math.abs(a.oth + t) < 1.2) { a.oth += t; a.th += t; b.dx = -Math.sin(a.th); b.dz = -Math.cos(a.th); } } return true; };
     for (let kierros = 0; kierros < 3; kierros++) {

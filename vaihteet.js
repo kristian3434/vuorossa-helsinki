@@ -42,11 +42,11 @@ export function teeVaihteet() {
   }
   const nayta = v => { if (v.taulu) v.taulu.material = nuoliM()[v.kaantyy > 0 ? 'liike' : v.ok ? v.oma : v.muu]; if (v.kasa) v.kasa.visible = !!v.lumi && X.talvi(); };
   const seuraava = () => { const s = P().s; for (const v of L) if (v.s > s - .5) return v; return null; };
-  const vastaV = r => { const s = P().s; for (const v of L) { if (v.s < s - .3) continue; if (v.s - s > r) return null; if (v.laji === 'vasta') return v; } return null; };
+  const vastaV = r => { const s = P().s; for (const v of L) { if (v.s < s - .3) continue; if (v.s - s > r) return null; if (v.laji === 'vasta' && !v.ok) return v; } return null; };
   const jarrut = () => Math.max(.4, Math.min(2.3, Math.min(P().pito || .3, P().pitoE || 1) * 9.81 * .72));
   function lopetaPuhdistus() { if (!pu) return; const I = P().ihm, i = I.indexOf(pu.p); if (i >= 0) I.splice(i, 1); pu.harja.removeFromParent(); pu = null; }
   return {
-    alusta(x) { lopetaPuhdistus(); X = x; L = []; ed = 0; if (!x.ratikka) return; const W = x.W; rakenna(W); L = W.vaL; ed = P().s; const talvi = x.talvi(); for (const v of L) { v.kaantyy = 0; v.pakko = v.ohi = 0; v.ok = v.laji !== 'vasta' || !itse() || Math.random() < .6 || v.s - P().s < 60; v.lumi = v.laji === 'vasta' && talvi && itse() && Math.random() < (x.sohjo(v) > .4 ? .55 : .36); v.tukossa = 0; nayta(v); } },
+    alusta(x) { lopetaPuhdistus(); X = x; L = []; ed = 0; if (!x.ratikka) return; const W = x.W; rakenna(W); L = W.vaL; ed = P().s; const talvi = x.talvi(); for (const v of L) { v.kaantyy = 0; v.pakko = v.ohi = 0; v.ok = v.laji !== 'vasta' || !itse() || Math.random() < .6 || v.s - P().s < 60; v.lumi = v.laji === 'vasta' && talvi && itse() && Math.random() < (x.sohjo(v) > .4 ? .55 : .36); v.tukossa = 0; } /* peräkkäiset vaihteet kuuluvat samaan kulkutiehen: vain ensimmäinen voi olla väärin */ let e = null; for (const v of L) { if (v.laji === 'vasta') { if (e && v.s - e.s < 14) { v.ok = true; v.lumi = 0; } e = v; } nayta(v); } },
     lista: () => L, puhdistaa: () => !!pu,
     // yksi nappi: kääntää vaihteen tai alkaa puhdistaa sitä. Palauttaa true, jos vaihteelle oli asiaa
     paina() {
