@@ -21,6 +21,7 @@ const KOM = {
   lumi: ['Kauniisti sataa lunta.', 'Lattia on ihan loskassa.'], sade: ['Hyvä, ettei tarvitse kävellä tuolla sateessa.', 'Sateenvarjo jäi tietysti kotiin.'],
   aurinko: ['Kaunis päivä ajella.', 'Katso miten hieno valo.'], yo: ['Rauhallista näin myöhään.', 'Kotiin nukkumaan.'], aamu: ['Huomenta. Vielä ehtisi yhden kahvin.', 'Onneksi kohta on viikonloppu.'],
   vika: ['Mikä tuo piippaus oli?', 'Hajosiko tämä nyt?', 'Toivottavasti tämä korjaantuu pian.', 'Pääsemmekö me perille asti?'], korjattu: ['Hienosti hoidettu!', 'No niin, matka jatkuu.', 'Kuljettaja osaa korjatakin.'],
+  pimea: ['Täällä on pilkkopimeää. Saisiko valot päälle?', 'En näe edes lukea. Missä valot ovat?', 'Pimeässä vaunussa on vähän ahdistavaa istua.', 'Kännykän lampulla pitää etsiä paikkaa.', 'Kuljettaja, valot kiitos!'],
   kylma: ['Täällä on jäätävän kylmä. Saisiko lämmitystä lisää?', 'Sormet ihan kohmeessa. Onko lämmitys päällä?', 'Hengitys höyryää, vaikka istun sisällä.', 'Pidän takin ja pipon päässä koko matkan.', 'Kylmempi täällä kuin ulkona!'],
   kuuma: ['Täällä on tukalan kuuma. Voisiko lämmitystä pienentää?', 'Hiki valuu. Saisiko vähän viileämpää?', 'Kuin saunassa istuisi.', 'Avaisiko joku ikkunan? Täällä paistuu.', 'Lämmitys taitaa olla ihan täysillä.'],
   kilpi: ['Hei, tämähän menee ihan väärään suuntaan!', 'Kilvessä luki aivan toinen määränpää.', 'Voi ei, nousin väärään kyytiin. Kilpi näytti muuta.', 'Pitikö tämän mennä toiseen suuntaan?'],
@@ -29,7 +30,7 @@ const KOM = {
   lampohyva: ['Kiitos, nyt täällä on hyvä lämpö.', 'Noin, nyt tarkenee.', 'Juuri sopiva lämpötila.'],
   myllyt: []
 };
-const HUONO = new Set(['jarru', 'mutka', 'nopeus', 'punainen', 'kolari', 'myoha', 'paljonmyoha', 'etu', 'vaara', 'odotus', 'tayna', 'vika', 'kylma', 'kuuma', 'kilpi', 'eikuulutusta', 'vaarakuulutus']);
+const HUONO = new Set(['jarru', 'mutka', 'nopeus', 'punainen', 'kolari', 'myoha', 'paljonmyoha', 'etu', 'vaara', 'odotus', 'tayna', 'vika', 'kylma', 'kuuma', 'pimea', 'kilpi', 'eikuulutusta', 'vaarakuulutus']);
 const LAJI = t => /^Äkkijarrutus/.test(t) ? 'jarru' : /mutkassa/.test(t) ? 'mutka' : /^Ylinopeus/.test(t) ? 'nopeus' : /punaista|seis-opasteen/.test(t) ? 'punainen' : /Kolari|Kolhaisit|Osuit|Törmäys|suistui|kaatui|Ajoit kolaripaikalle/.test(t) ? 'kolari' : /^Myöhässä/.test(t) ? 'myoha' : /^Pysäkki aikataulussa/.test(t) ? 'ajoissa' : /^Täsmällinen/.test(t) ? 'pysaytys' : /etuajassa/.test(t) ? 'etu' : /^Vaaratilanne|^Et antanut|^Et hidastanut/.test(t) ? 'vaara' : /^Annoit|^Odotit|^Hanhet/.test(t) ? 'tie' : /^Reagoit|^Hienosti/.test(t) ? 'reagointi' : /Pyörätuoli/.test(t) ? 'pyora' : /^Vika hoidettu/.test(t) ? 'korjattu' : null;
 let L = null, W = null, viimeksi = -99, kello = 0, piilo = 0, tas = 0, kaytetyt = new Set(), odV = 0;
 export const tila = () => L;

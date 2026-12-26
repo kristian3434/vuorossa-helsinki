@@ -2,16 +2,18 @@
 // siitä kohdasta kiihdytys- tai jarrutusnauhaa, jossa nauhoitettu vaunu kulki samaa vauhtia.
 const PITUUS = .36, VALI = .18;
 const AJOT = {
-  metro: { seis: ['meKiihd', .25, 1.15], kiihd: ['meKiihd', [[2.35, 0], [3.55, 2], [5.05, 5], [6.55, 8], [8.05, 11], [10.05, 13.8], [12.05, 14.7], [14.05, 15.7], [19.4, 17]]], jarru: ['meJarru', [[18.4, .3], [17, 3.3], [15, 7], [12.5, 11], [9.5, 13.2], [5, 15.1], [.4, 15.8]]], ajo: 'meAjo', vm: 17, raja: 15.2, g: 1 },
+  metro: { seis: ['meSeis', .15, 2.9], kiihd: ['meKiihd', [[.25, 0], [2.1, 1.4], [4, 2.8], [7.1, 5.1], [9.5, 6.9], [13.5, 9.5], [17.5, 11.9], [21.5, 14], [25.5, 15.8], [27.5, 16.7]]], jarru: ['meJarru', [[22.2, .1], [20.2, 2], [18.4, 4], [16.7, 5.6], [14.2, 8], [11.2, 10.9], [8.2, 13.7], [5.2, 16], [2.2, 18.2], [.3, 19.3]]], ajo: 'meAjo', vm: 19, raja: 16.4, rajaJ: 19.2, alue: [16.4, 20], tasaa: 1, g: 1 },
   ratikka: { seis: ['raSeis', .2, 3.4], kiihd: ['raKiihd', [[.4, 0], [1.6, 1.5], [3.1, 4], [4.6, 6.5], [6.1, 9], [8.1, 10.5], [11.7, 11.5]]], jarru: ['raJarru', [[11.8, .3], [9.6, 3], [7.1, 6], [4.1, 8], [.4, 10]]], ajo: 'raAjo', vm: 11.5, raja: 10, g: 1 },
 };
 const kohta = (T, v) => { if (v <= T[0][1]) return T[0][0]; for (let i = 1; i < T.length; i++) if (v <= T[i][1]) { const [a, x] = T[i - 1], [b, y] = T[i]; return a + (b - a) * (v - x) / (y - x); } return T[T.length - 1][0]; };
 export function teeVaunuaani(c, B, ulos) {
   const g = c.createGain(); g.gain.value = 0; g.connect(ulos); const N = 64, YL = new Float32Array(N); for (let i = 0; i < N; i++) YL[i] = .5 - .5 * Math.cos(2 * Math.PI * i / (N - 1));
-  let seur = 0, ed = null, suunta = 1, ajoP = .3, va = 0;
+  let seur = 0, ed = null, suunta = 1, ajoP = .3, ajoS = 1, va = 0, ro = 0;
+  // kohina ei summaudu kuten sävel: häivytyskäyrä korjataan sen mukaan, kuinka hyvin peräkkäiset palat vastaavat toisiaan
+  const KAYRAT = Array.from({ length: 11 }, (_, k) => YL.map(h => h / Math.sqrt(h * h + (1 - h) ** 2 + 2 * k / 10 * h * (1 - h))));
   // siirretään palan alkua niin, että aallot osuvat edellisen palan jatkoksi
   const kohdista = (b, t) => { if (!ed) return t; const r = b.sampleRate, A = ed.d, D = b.getChannelData(0), a0 = Math.round((ed.t + VALI * ed.n) * ed.r), W = Math.round(r * .035), H = Math.round(r * .012), t0 = Math.round(t * r); if (a0 < 0 || a0 + W >= A.length || t0 - H < 0 || t0 + H + W >= D.length) return t;
-    let paras = -1e9, p = 0; const sovi = h => { let s = 0, e = 1e-6; for (let i = 0; i < W; i += 4) { const x = D[t0 + h + i]; s += x * A[a0 + i]; e += x * x; } return s / Math.sqrt(e); }; for (let h = -H; h <= H; h += 4) { const s = sovi(h); if (s > paras) { paras = s; p = h; } } for (let h = p - 3; h <= p + 3; h++) if (t0 + h >= 0) { const s = sovi(h); if (s > paras) { paras = s; p = h; } } return (t0 + p) / r; };
+    let paras = -1e9, p = 0; const sovi = h => { let s = 0, e = 1e-6; for (let i = 0; i < W; i += 4) { const x = D[t0 + h + i]; s += x * A[a0 + i]; e += x * x; } return s / Math.sqrt(e); }; for (let h = -H; h <= H; h += 4) { const s = sovi(h); if (s > paras) { paras = s; p = h; } } for (let h = p - 3; h <= p + 3; h++) if (t0 + h >= 0) { const s = sovi(h); if (s > paras) { paras = s; p = h; } } { let s = 0, e = 1e-9, f = 1e-9; for (let i = 0; i < W; i += 2) { const x = D[t0 + p + i], y = A[a0 + i]; s += x * y; e += x * x; f += y * y; } ro += (Math.max(0, s / Math.sqrt(e * f)) - ro) * .5; } return (t0 + p) / r; };
   return {
     solmu: g,
     paivita(tyyppi, v, a, voima) { // kutsutaan joka ruudulla
@@ -19,10 +21,12 @@ export function teeVaunuaani(c, B, ulos) {
       while (seur < n0 + .26) {
         let n, t, rate = 1; if (va < -.12) suunta = -1; else if (va > .04) suunta = 1; const R = () => Math.random();
         if (v < .22) { const [m, x, y] = M.seis; n = m; t = x + R() * (y - x); }
-        else if (v >= M.raja) { n = M.ajo; const L = B[n].b.duration; ajoP += VALI; if (ajoP > L - PITUUS * 1.4 - .1) ajoP = .2 + R(); t = ajoP; rate = Math.min(1.22, Math.max(.94, (v / M.vm) ** .7)); }
+        else if (M.alue && v >= (suunta < 0 ? M.rajaJ : M.raja)) { // tasainen ajo: kuljetaan nauhalla edestakaisin kohdassa, joka vastaa vauhtia
+          n = M.ajo; const L = B[n].b.duration - PITUUS * 1.3 - .1, k = 2.3 + (L - 4.6) * Math.min(1, Math.max(0, (v - M.alue[0]) / (M.alue[1] - M.alue[0]))); rate = Math.min(1.16, Math.max(.95, (v / M.vm) ** .7)); ajoP += VALI * rate * ajoS; if (ajoP > k + 2.2) ajoS = -1; else if (ajoP < k - 2.2) ajoS = 1; ajoP = Math.min(L, Math.max(.05, ajoP)); t = ajoP; }
+        else if (!M.alue && v >= M.raja) { n = M.ajo; const L = B[n].b.duration; ajoP += VALI; if (ajoP > L - PITUUS * 1.4 - .1) ajoP = .2 + R(); t = ajoP; rate = Math.min(1.22, Math.max(.94, (v / M.vm) ** .7)); }
         else { const [m, T] = suunta > 0 ? M.kiihd : M.jarru; n = m; t = kohta(T, v); if (Math.abs(va) < .25) t += (R() - .5) * .5; }
         const b = B[n].b; t = Math.min(Math.max(.02, t), b.duration - PITUUS * rate - .03); t = Math.max(0, kohdista(b, t)); if (n === M.ajo) ajoP = t;
-        const s = c.createBufferSource(), e = c.createGain(); s.buffer = b; s.playbackRate.value = rate; e.gain.value = 0; e.gain.setValueCurveAtTime(YL, seur, PITUUS); s.connect(e).connect(g); s.start(seur, t, PITUUS * rate + .02); s.stop(seur + PITUUS + .01);
+        const s = c.createBufferSource(), e = c.createGain(); s.buffer = b; s.playbackRate.value = rate; e.gain.value = 0; e.gain.setValueCurveAtTime(M.tasaa ? KAYRAT[Math.round(ro * 6)] : YL, seur, PITUUS); s.connect(e).connect(g); s.start(seur, t, PITUUS * rate + .02); s.stop(seur + PITUUS + .01);
         ed = { d: b.getChannelData(0), t, n: rate, r: b.sampleRate }; seur += VALI;
       }
     } };

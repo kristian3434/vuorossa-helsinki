@@ -5,6 +5,7 @@ const rnd = (a, b) => a + Math.random() * (b - a), ota = l => l[Math.random() * 
 const TILA = {
   syyssade: { saa: 'syksy', sade: 1, muoto: { wet: 1, cloud: 1, sunK: .3, tint: '#96a0a8', fog: .002 } },
   mustajaa: { saa: 'kostea', T: -4, mj: 1 }, jaasade: { saa: 'sade', T: -1, mj: .85, sade: 1 }, suoja: { saa: 'kostea', T: 3 }, suojasade: { saa: 'sade', T: 3, sade: 1 },
+  paukku: { saa: 'talvi', T: -24, soh: 0, jaa: .5 },
   jaatyva: { saa: 'talvi', T: -7, soh: 0, jaa: 1 }, // sohjo ei ole oma säänsä: sitä on laikkuina aina, kun lunta on maassa (TALVI.sohjo), paitsi kovassa pakkasessa
 };
 const SEUR = {
@@ -12,9 +13,9 @@ const SEUR = {
   vaihtelevas: { syksy: ['syyssade'], syyssade: ['syksy', 'syksy', 'syyssade'] },
   vaihtelevan: { suojasade: ['mustajaa', 'mustajaa', 'jaasade'], suoja: ['mustajaa', 'suojasade'], mustajaa: ['suojasade', 'suojasade', 'suoja', 'jaasade'], jaasade: ['mustajaa', 'suojasade'] },
   vaihtelevat: { talvi: ['lumi', 'lumi', 'jaatyva'], lumi: ['talvi', 'talvi', 'lumi', 'jaatyva'], jaatyva: ['lumi', 'lumi', 'talvi'] },
-  mustajaa: {},
+  mustajaa: {}, paukku: {},
 };
-const ALKU = { vaihteleva: ['selkea', 'pilvi', 'pilvi', 'sumu', 'kostea', 'sade'], vaihtelevas: ['syksy', 'syksy', 'syyssade'], vaihtelevan: ['suojasade', 'suoja', 'mustajaa'], vaihtelevat: ['talvi', 'talvi', 'lumi'], mustajaa: ['mustajaa'] };
+const ALKU = { vaihteleva: ['selkea', 'pilvi', 'pilvi', 'sumu', 'kostea', 'sade'], vaihtelevas: ['syksy', 'syksy', 'syyssade'], vaihtelevan: ['suojasade', 'suoja', 'mustajaa'], vaihtelevat: ['talvi', 'talvi', 'lumi'], mustajaa: ['mustajaa'], paukku: ['paukku'] };
 SEUR.sohjo = SEUR.vaihtelevat; ALKU.sohjo = ALKU.vaihtelevat; // aiemmin arvotut uran vuorot
 const T = { selkea: 'Pilvet väistyvät ja aurinko tulee esiin', selkea_y: 'Pilvet väistyvät ja taivas selkenee', pilvi: 'Taivas menee pilveen', sumu: 'Sumu nousee, näkyvyys heikkenee', kostea: 'Sade lakkaa, tie on vielä märkä', sade0: 'Alkaa tihkua, tie muuttuu liukkaaksi', sade1: 'Alkaa sataa kovaa, tie muuttuu liukkaaksi', sadeU: 'Sade alkaa uudelleen', sadeE: 'Sade heikkenee', sadeY: 'Sade yltyy', lumi: 'Alkaa sataa lunta', lumi0: 'Alkaa sataa hiljalleen lunta', lumi1: 'Alkaa pyryttää, näkyvyys heikkenee', lumiE: 'Lumisade heikkenee', lumiY: 'Lumisade sakenee', talvi: 'Taivas selkenee, lunta on maassa',
   syksy: 'Sade lakkaa, lehdet jäävät märiksi', syyssade0: 'Alkaa tihkua, märät lehdet ovat liukkaita', syyssade1: 'Alkaa sataa, märät lehdet ovat liukkaita', syyssadeE: 'Sade heikkenee', syyssadeY: 'Sade yltyy',
