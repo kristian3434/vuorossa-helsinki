@@ -1,7 +1,7 @@
 // Pyörätuolimatkustajat ja oviaukon taitettava ramppi
 import * as THREE from 'three';
 import { clamp, rnd, canvasTex, vari } from './maailma.js';
-import { mergeGeometries, B, RB, CY, STD, istuja } from './ajoneuvot.js';
+import { mergeGeometries, B, RB, CY, STD, istuja, tyontaja, tyontajanJalka } from './ajoneuvot.js';
 const kulma = a => { a = (a + Math.PI) % (2 * Math.PI); return (a < 0 ? a + 2 * Math.PI : a) - Math.PI; };
 let runko = null, sahko = null, pyora = null, rampG = null, rampM = null;
 const putki = (a, b, r = .012) => { const A = new THREE.Vector3(...a), D = new THREE.Vector3(...b).sub(A), l = D.length(); return new THREE.CylinderGeometry(r, r, l, 7).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), D.normalize())).translate(A.x + D.x * l / 2, A.y + D.y * l / 2, A.z + D.z * l / 2); };
@@ -18,6 +18,18 @@ export function teeTuoli() {
   const vt = ['#7c343b', '#20405a', '#3f5a43', '#5c5148', '#a87a35', '#2b3440'], h = new THREE.Group(); for (const [geo, c] of [[istuja.v, vt[Math.random() * vt.length | 0]], [istuja.p, '#ffffff']]) { const o = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, color: c, roughness: .85 })); o.castShadow = o.receiveShadow = true; h.add(o); } h.position.set(0, .54, .06); g.add(h);
   g.userData = { pyora: py, sahko: v, nyok: h }; return g;
 }
+// lastenvaunut ja niiden työntäjä. Keula on -z kuten pyörätuolissa
+let vaRunko = null, vaKangas = null, vaPyora = null;
+export function teeVaunut() {
+  if (!vaRunko) { const h = '#b9bfc3', m = '#17191b', S = [];
+    for (const s of [-1, 1]) S.push(...[[[s * .2, .1, -.34], [s * .2, .66, .1]], [[s * .2, .66, .1], [s * .21, 1.03, .31]], [[s * .2, .14, .24], [s * .2, .6, -.14]]].map(q => vari(putki(...q, .012), h))); S.push(vari(putki([-.21, 1.03, .31], [.21, 1.03, .31], .017), m), vari(putki([-.24, .14, .24], [.24, .14, .24], .009), h), vari(putki([-.24, .1, -.34], [.24, .1, -.34], .009), h), vari(RB(.32, .11, .42, .03, 0, .27, -.04), '#2a2e32')); vaRunko = mergeGeometries(S);
+    const kuomu = new THREE.SphereGeometry(.21, 18, 10, 0, Math.PI, 0, Math.PI * .62).rotateX(-.35); kuomu.scale(.92, 1.05, 1.1).translate(0, .8, .03); vaKangas = mergeGeometries([vari(RB(.38, .24, .76, .09, 0, .72, -.14), '#ffffff'), vari(RB(.33, .07, .44, .03, 0, .84, -.27), '#e9e6df'), vari(kuomu, '#ffffff')].map(g => g.index ? g.toNonIndexed() : g));
+    vaPyora = mergeGeometries([vari(new THREE.TorusGeometry(.105, .02, 8, 24), m), vari(CY(.085, .014, 0, 0, 0, 18).rotateX(Math.PI / 2), '#8d959a'), vari(CY(.02, .05, 0, 0, 0, 8).rotateX(Math.PI / 2), h)].map(g => g.index ? g.toNonIndexed() : g)).rotateY(Math.PI / 2); }
+  const g = new THREE.Group(), V = c => new THREE.MeshStandardMaterial({ vertexColors: true, color: c, roughness: .85, side: THREE.DoubleSide }), M = (geo, mt, P = g) => { const o = new THREE.Mesh(geo, mt); o.castShadow = o.receiveShadow = true; P.add(o); return o; }, ar = L => L[Math.random() * L.length | 0], me = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4, metalness: .25 });
+  M(vaRunko, me); M(vaKangas, V(ar(['#2d3f58', '#4b4f54', '#6b3440', '#3e5a4b', '#8a7a62']))); const py = [[-1, -.34], [1, -.34], [-1, .24], [1, .24]].map(([s, z]) => { const o = M(vaPyora, me); o.position.set(s * .245, .125, z); return o; });
+  const h = new THREE.Group(); h.position.set(0, 0, .76); M(tyontaja.v, V(ar(['#7c343b', '#20405a', '#3f5a43', '#a87a35', '#2b3440', '#8c8f93'])), h); M(tyontaja.p, V('#ffffff'), h); const jm = V(ar(['#23272c', '#2f3b4c', '#4a4440'])), jalat = [-1, 1].map(s => { const o = M(tyontajanJalka, jm, h); o.position.set(s * .09, .88, 0); return o; }); g.add(h);
+  g.userData = { pyora: py, r: .125, sahko: true, vaunut: true, jalat }; return g;
+}
 // ramppi: sarana kynnyksessä, taitettuna levy lepää lattialla oviaukon sisäpuolella
 export function teeRamppi(L) {
   if (!rampM) { const t = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#6d7478'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(20,24,26,.55)'; c.lineWidth = 2; for (let i = -h; i < w; i += 14) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke(); c.beginPath(); c.moveTo(i + h, 0); c.lineTo(i, h); c.stroke(); } c.fillStyle = '#f2c21a'; c.fillRect(0, 0, w, 20); c.fillRect(0, h - 20, w, 20); c.fillRect(w - 24, 0, 24, h); c.fillStyle = '#1b5fae'; c.fillRect(78, 78, 100, 100); c.strokeStyle = c.fillStyle = '#fff'; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.arc(118, 96, 7, 0, 7); c.fill(); c.beginPath(); c.moveTo(119, 108); c.lineTo(122, 134); c.lineTo(144, 134); c.lineTo(152, 158); c.stroke(); c.beginPath(); c.arc(121, 144, 20, 3.6, 7.0, true); c.stroke(); }, true); rampM = [STD('#8a9195', .5, .6), new THREE.MeshStandardMaterial({ map: t, roughness: .6, metalness: .3 })]; }
@@ -27,6 +39,6 @@ export function teeRamppi(L) {
 export function kelaa(o, dt, korkeus) {
   const g = o.g, r = o.reitti; if (!r.length) return true; const [tx, tz, v = .85] = r[0], dx = tx - g.position.x, dz = tz - g.position.z, l = Math.hypot(dx, dz), th = Math.atan2(-dx, -dz); if (l < .04) { r.shift(); return !r.length; }
   const e = kulma(th - g.rotation.y); g.rotation.y += clamp(e, -dt * 1.9, dt * 1.9); const m = Math.abs(e) > .35 ? 0 : Math.min(l, dt * v * (g.userData.sahko ? 1 : .82 + .3 * Math.sin((o.aika = (o.aika || 0) + dt) * 5))); g.position.x += dx / l * m; g.position.z += dz / l * m; const y = korkeus(g.position.x), f = korkeus(g.position.x + dx / l * .3), b = korkeus(g.position.x - dx / l * .3); g.position.y = (f + b) / 2; g.rotation.x += (Math.atan2(f - b, .6) - g.rotation.x) * Math.min(1, dt * 10);
-  for (const p of g.userData.pyora) p.rotation.x -= (m + Math.abs(clamp(e, -dt * 1.9, dt * 1.9)) * .1) / .29; if (g.userData.nyok) g.userData.nyok.rotation.x = g.userData.sahko ? 0 : -.05 + Math.sin((o.aika || 0) * 5) * .05; return false;
+  for (const p of g.userData.pyora) p.rotation.x -= (m + Math.abs(clamp(e, -dt * 1.9, dt * 1.9)) * .1) / (g.userData.r || .29); if (g.userData.jalat) { o.ask = (o.ask || 0) + m + Math.abs(clamp(e, -dt * 1.9, dt * 1.9)) * .3; const a = Math.sin(o.ask * 4.6) * .42; g.userData.jalat[0].rotation.x = a; g.userData.jalat[1].rotation.x = -a; } if (g.userData.nyok) g.userData.nyok.rotation.x = g.userData.sahko ? 0 : -.05 + Math.sin((o.aika || 0) * 5) * .05; return false;
 }
-export function kaanna(o, th, dt) { const e = kulma(th - o.g.rotation.y); o.g.rotation.y += clamp(e, -dt * 1.9, dt * 1.9); o.g.rotation.x *= 1 - Math.min(1, dt * 6); return Math.abs(e) < .03; }
+export function kaanna(o, th, dt) { for (const j of o.g.userData.jalat || []) j.rotation.x *= 1 - Math.min(1, dt * 6); const e = kulma(th - o.g.rotation.y); o.g.rotation.y += clamp(e, -dt * 1.9, dt * 1.9); o.g.rotation.x *= 1 - Math.min(1, dt * 6); return Math.abs(e) < .03; }

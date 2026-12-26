@@ -154,3 +154,5 @@ body:not(.ratikka) #kisko,body.metro #kisko{display:none!important}
 @media(max-width:560px){#talvi{top:108px}}
 @media(orientation:landscape) and (max-height:520px){#talvi{top:8px;width:min(620px,calc(100% - 24px));padding:4px 12px 8px;z-index:4}#talviL{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.tr{padding:5px 0}.tr b{font-size:15px}.tr span{font-size:13px}.tr button{min-height:38px;padding:4px 10px;font-size:14px}}
 @media(pointer:fine) and (max-height:700px){#talvi{top:84px}.tr{padding:6px 0}.tr button{min-height:36px}}
+
+#pbtn #bsin{background:#0f56a8;color:#fff}
