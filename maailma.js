@@ -1,9 +1,12 @@
 // Kaupunki: geometria, materiaalit, sää ja valaistus
+import { teeIlmakeha, TAIVAS_GL } from './ilmakeha.js';
+import { teePilvet, PILVI_GL } from './pilvet.js';
 import { teeKruunusilta } from './silta.js';
 import { yo as talviYo } from './talvi.js';
 import { lankaM, langat, raideM, kiskoPala, kiskot, kiskoT, laituri, bussireuna, pinnatSaa } from './raide.js';
 import { teeKatuelama } from './katuelama.js';
 import { asemaU } from './asemavalo.js';
+import { aurinko, teeKevyet } from './varjot.js';
 import { levitaRaiteet } from './raidevali.js';
 import { etsiVaihteet } from './vaihteet.js';
 import * as THREE from 'three';
@@ -150,17 +153,19 @@ export const SAAT = {
   syksy: { cloud: .5, fog: .0013, wet: .45, snow: 0, sunK: .88 },
 };
 
-const taivasMat = () => new THREE.ShaderMaterial({
+const taivasMat = (IL, PI) => new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { top: { value: new C() }, hor: { value: new C() }, sun: { value: new V3() }, sc: { value: new C() }, cl: { value: 0 }, cc: { value: new C() }, yo: { value: 0 }, t: { value: 0 }, disc: { value: 1 } },
+  uniforms: { top: { value: new C() }, hor: { value: new C() }, sun: { value: new V3() }, sc: { value: new C() }, cl: { value: 0 }, cc: { value: new C() }, yo: { value: 0 }, t: { value: 0 }, disc: { value: 1 }, ...IL.U, ...PI.U },
   vertexShader: 'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
   fragmentShader: `varying vec3 d;uniform vec3 top,hor,sun,sc,cc;uniform float cl,yo,t,disc;
+  ${TAIVAS_GL}${PILVI_GL}
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
-  void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hor,top,pow(smoothstep(0.,.75,y),.55));
-  float s=max(dot(v,sun),0.);c+=sc*(pow(s,7.)*.22+pow(s,90.)*.5)*(1.-cl*.8);c+=sc*smoothstep(.99955,.9998,s)*14.*disc*(1.-smoothstep(.6,1.,cl));
-  vec2 p=v.xz/(y+.16)*1.25+t*.004;float f=fb(p),k=smoothstep(1.-cl*.85-.12,1.18-cl*.5,f+.16);
+  void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hor,top,pow(smoothstep(0.,.75,y),.55));if(lW>.001)c=mix(c,ilmaV(vec3(v.x,y,v.z),sun),lW);vec3 c0=c;
+  float s=max(dot(v,sun),0.);c+=sc*(pow(s,7.)*.22*(1.-.85*lW)+pow(s,90.)*.5*(1.-.45*lW))*(1.-cl*.8);c+=sc*smoothstep(.99955,.9998,s)*14.*disc*(1.-smoothstep(.6,1.,cl));
+  float k=0.;if(pW>.5){vec4 q=pilviV(v);k=1.-q.z;float su=1.-smoothstep(.55,1.,cl)*.8;vec3 val=mix(cc,sc,.72)*su*(yo>.6?.55:1.),va=mix(cc*mix(.62,.8,cl),c0,.3);vec3 pc=(val*q.x*1.12+va*q.y*1.05)/1.;c=c*q.z+mix(pc,c0*k,(1.-q.w)*.9);if(yo>.6&&cl<.9){vec2 g=v.xz/(y+.3)*160.;c+=step(.9965,h(floor(g)))*q.z*smoothstep(.05,.3,y)*.8;}gl_FragColor=vec4(c,1.);return;}
+  vec2 p=v.xz/(y+.16)*1.25+t*.004;float f=fb(p);k=smoothstep(1.-cl*.85-.12,1.18-cl*.5,f+.16);
   float lit=fb(p+sun.xz*.22);vec3 cw=mix(cc,sc*1.05+cc*.35,clamp((f-lit)*2.4+.45,0.,1.)*(1.-cl*.75));
   c=mix(c,cw,k*smoothstep(.015,.16,y)*.93);
   if(yo>.6&&cl<.9){vec2 g=v.xz/(y+.3)*160.;c+=step(.9965,h(floor(g)))*(1.-k)*smoothstep(.05,.3,y)*.8;}
@@ -594,7 +599,7 @@ function sillat(W, sil, add, M, vari_, laatu, d) {
 
 // ---------- valaistus ----------
 export function teeValot(scene, renderer) {
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), taivasMat()); sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
+  const IL = teeIlmakeha(), PI_ = teePilvet(renderer), sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), taivasMat(IL, PI_)); sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
   const sun = new THREE.DirectionalLight('#fff', 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   const k = sun.shadow.camera; k.left = k.bottom = -85; k.right = k.top = 85; k.near = 10; k.far = 560; sun.shadow.bias = -.0004; sun.shadow.normalBias = .05; let KO = 85, TL = -1; scene.add(sun, sun.target);
   const hemi = new THREE.HemisphereLight('#fff', '#777', 1); scene.add(hemi);
@@ -622,19 +627,25 @@ export function teeValot(scene, renderer) {
   const lah = [0, 1, 2, 3, 4, 5].map(i => { const p = new THREE.SpotLight('#ffdcb0', 0, 46, 1.12, .75, 1.35); p.shadow.mapSize.set(1024, 1024); p.shadow.camera.near = .5; p.shadow.bias = -.003; p.shadow.normalBias = .05; scene.add(p, p.target); return { p, l: null, k: 0 }; });
   const L = { katot(l, y) { for (let i = 0; i < 8; i++) { const q = l[i]; if (q) pu.aj.value[i].set(q[0], q[1], q[2], q[3]); else pu.aj.value[i].w = 0; } pu.ky.value = y + 3.35; }, sun, hemi, sky, rain, snow, leh, lamput: lah.map(h => h.p), dir: new V3(), yo: 0 };
   L.tuuli = (x, z, dt) => { if (!Number.isFinite(x + z)) return; const a = pu.wd.value, b = pu.tu.value, u = Math.min(1, dt * 2); b.x += (x * .8 - b.x) * u; b.y += (z * .8 - b.y) * u; a.x = (a.x + b.x * dt) % 40; a.y = (a.y + b.y * dt) % 40; };
-  L.tarkkuus = q => { if (q === TL) return; TL = q; KO = q > 1 ? 118 : 80; k.left = k.bottom = -KO; k.right = k.top = KO; k.updateProjectionMatrix(); sun.shadow.mapSize.setScalar(q > 1 ? 4096 : 2048); sun.shadow.map?.dispose(); sun.shadow.map = null; L.varjot(); };
+  const MATALA = new C('#ffc98f'), reuna = () => { sun.shadow.radius = 550 * .0046 * 1.6 * sun.shadow.mapSize.x / (2 * KO) * (L.sumeus || 1); }; // puolivarjon leveys: auringon halkaisija, pilvi levittää
+  L.ilma = IL; L.pilvet = PI_; L.kevyet = teeKevyet(scene);
+  // selkeällä säällä taivaan väri tulee ilmakehän laskusta, pilvisellä ja yöllä entisistä sävyistä
+  const paino = () => { const u = sky.material.uniforms; IL.sovita(u.top.value, u.hor.value, (1 - clamp((u.cl.value - .6) / .35, 0, 1)) * (1 - clamp((u.yo.value - .55) / .3, 0, 1)) * clamp((L.dir.y + .03) / .1, .35, 1) * .92); }, peitto = () => { const c = sky.material.uniforms.cl.value; return c > .97 ? 1.25 : c < .35 ? .52 : .52 + (c - .35) * .84; };
+  L.pilvi = on => { L.pilviH = on; if (on === PI_.paalla) return; if (!on) PI_.pois(); else if (L.aikaN) PI_.heti(L.dir, peitto()); };
+  L.tarkkuus = q => { if (q === TL) return; TL = q; KO = q > 1 ? 150 : 90; k.left = k.bottom = -KO; k.right = k.top = KO; k.updateProjectionMatrix(); sun.shadow.mapSize.setScalar(q > 1 ? 4096 : 2048); sun.shadow.map?.dispose(); sun.shadow.map = null; reuna(); L.varjot(); };
   // lamppujen määrä pysyy samana yöllä ja päivällä (päivällä voimakkuus on 0): jos määrä vaihtuisi, jokainen pinta pitäisi valmistella uudestaan kesken ajon
-  L.varjot = () => { lah.forEach((h, i) => { h.p.castShadow = i < 2 && TL > 1; h.p.visible = TL > 0 || L.yo > .3; }); };
+  L.varjot = () => { lah.forEach((h, i) => { h.p.castShadow = i < (TL > 1 ? 3 : TL); h.p.visible = TL > 0 || L.yo > .3; }); };
   L.aseta = (W, aika, saa, liuku = false, muoto) => { muoto ||= L.muoto?.(saa); if (!liuku) { siirto = null; L.liuku = 0; L.maara = { sade: saa === 'sade' ? 1 : 0, lumi: saa === 'lumi' ? 1 : 0 }; maarat(); }
-    const A = AJAT[aika], S = muoto ? { ...SAAT[saa], ...muoto } : SAAT[saa], az = A.az * Math.PI / 180, al = A.alt * Math.PI / 180, u = sky.material.uniforms, yo = Math.max(A.yo, saa === 'selkea' ? 0 : A.yo > .3 ? .8 : .22);
-    L.dir.set(Math.sin(az) * Math.cos(al), Math.sin(al), -Math.cos(az) * Math.cos(al)); L.yo = yo; L.lumi = S.snow; L.marka = S.snow ? 0 : S.wet > .8 ? 1 : saa === 'sumu' ? .55 : { aamu: .4, paiva: 0, ilta: .55, yo: .6 }[aika] || 0; uMarka.value = L.marka; L.varjot(); if (!liuku) for (const h of lah) { h.l = null; h.k = 0; h.p.intensity = 0; }
+    const A = AJAT[aika], S = muoto ? { ...SAAT[saa], ...muoto } : SAAT[saa], u = sky.material.uniforms, yo = Math.max(A.yo, saa === 'selkea' ? 0 : A.yo > .3 ? .8 : .22);
+    if (!liuku) L.kausi = L.kylmaK?.() || S.snow ? 'talvi' : saa === 'syksy' ? 'syksy' : 'kesa'; /* vuodenaika ei vaihdu kesken matkan */ L.aikaN = aika; L.kloN = L.klo?.() ?? null; const kor = aurinko(aika, A, L.kausi, L.kloN, L.dir); L.sumeus = S.sunK > .6 ? 1 : 4; reuna(); L.yo = yo; L.lumi = S.snow; L.marka = S.snow ? 0 : S.wet > .8 ? 1 : saa === 'sumu' ? .55 : { aamu: .4, paiva: 0, ilta: .55, yo: .6 }[aika] || 0; uMarka.value = L.marka; L.varjot(); if (!liuku) for (const h of lah) { h.l = null; h.k = 0; h.p.intensity = 0; }
     const top = new C(A.top), hor = new C(A.hor), dim = A.yo > .9 ? .2 : A.yo > .3 ? .62 : 1; if (S.tint) { const t = new C(S.tint).multiplyScalar(dim); top.lerp(t, .92); hor.lerp(t, .9); }
     u.top.value.copy(top); u.hor.value.copy(hor); u.sun.value.copy(L.dir); u.sc.value.set(A.sun).multiplyScalar(A.yo > .9 ? .35 : 1); u.cl.value = S.cloud; u.yo.value = A.yo; u.disc.value = A.yo > .9 ? .12 : 1; u.cc.value.copy(hor).lerp(new C('#ffffff'), A.yo > .9 ? 0 : .35).multiplyScalar(S.tint ? .82 : .95);
-    scene.fog.color.copy(hor).lerp(top, .12); scene.fog.density = S.fog; sun.color.set(A.sun); sun.intensity = A.si * S.sunK; hemi.color.copy(top).lerp(new C('#fff'), .45); hemi.groundColor.set(S.snow ? '#c8d2de' : '#8a8272').multiplyScalar(A.yo > .9 ? .22 : .8); hemi.color.lerp(new C('#dfe6f0'), A.yo > .9 ? 0 : .3); hemi.intensity = A.amb * (S.tint ? 1.5 : 1);
+    if (!liuku) IL.paivita(L.dir, true); paino(); const usva = hor.clone().lerp(top, .12); if (IL.U.lW.value > 0) usva.lerp(IL.reuna(new C()), IL.U.lW.value); IL.U.lF.value.copy(usva); if (!liuku && L.pilviH) PI_.heti(L.dir, peitto());
+    scene.fog.color.copy(usva); scene.fog.density = S.fog; sun.color.set(A.sun); if (A.yo < .1) sun.color.lerp(MATALA, clamp((22 - kor) / 22, 0, 1) * .55); sun.intensity = A.si * S.sunK; hemi.color.copy(top).lerp(new C('#fff'), .45); hemi.groundColor.set(S.snow ? '#c8d2de' : '#8a8272').multiplyScalar(A.yo > .9 ? .22 : .8); hemi.color.lerp(new C('#dfe6f0'), A.yo > .9 ? 0 : .3); hemi.intensity = A.amb * (S.tint ? 1.5 : 1);
     gr.material.color.set(S.snow ? '#c9d0d8' : '#6d6a63').multiplyScalar(A.yo > .9 ? .08 : dim * .8); tal.material.uniforms.k.value.copy(sun.color).multiplyScalar(.28 * (S.sunK > .5 ? 1 : .5) * dim).add(new C(A.hor).multiplyScalar(.42 * dim)); tal.material.uniforms.yo.value = yo > .3 ? yo : 0; if (!liuku) { ilma(0); ilma(1); } scene.environment = env.texture; scene.environmentIntensity = A.yo > .9 ? .8 : 1; L.maaEnv = envM.texture;
     L.peru = { s: sun.intensity, h: hemi.intensity, e: scene.environmentIntensity, f: scene.fog.density, c: scene.fog.color.clone() }; rain.visible = saa === 'sade'; snow.visible = saa === 'lumi'; leh.visible = saa === 'syksy'; PIN.uSyk.value = saa === 'syksy' ? 1 : 0; PIN.uTalv.value = S.snow ? 1 : 0; leh.material.uniforms.kv.value = A.yo > .9 ? .16 : A.yo > .3 ? .62 : 1; pu.col.value.set(saa === 'lumi' ? '#ffffff' : '#cfe0ee').multiplyScalar(A.yo > .9 ? .5 : 1);
     if (W) {
-      const M = W.M, sn = S.snow, w = S.wet; W.U.uYo.value = yo > .3 ? yo : yo * .35; W.U.uTop.value.copy(top).multiplyScalar(dim); W.U.uHor.value.copy(hor).multiplyScalar(dim); W.U.uTal.value.copy(tal.material.uniforms.k.value).multiply(new C('#a8947a')); W.U.uLumi.value = sn; if (W.talviG) { W.talviG.visible = !!sn; talviYo(A.yo > .9); }
+      const M = W.M, sn = S.snow, w = S.wet; W.U.uYo.value = yo > .3 ? yo : yo * .35; W.U.uTop.value.copy(top).multiplyScalar(dim); W.U.uHor.value.copy(hor).multiplyScalar(dim); W.U.uTal.value.copy(tal.material.uniforms.k.value).multiply(new C('#a8947a')); W.U.uLumi.value = sn; if (W.kukkaG) W.kukkaG.visible = !sn; if (W.talviG) { W.talviG.visible = !!sn; talviYo(A.yo > .9); }
       M.road.color.set(sn ? '#d3d8de' : w > .8 ? '#5c6066' : w ? '#74777b' : '#9a9c9e'); M.road.roughness = sn ? .8 : w > .8 ? .2 : w ? .5 : .93; /* maan lammikoissa näkyy vain taivas, ei autojen kylkiin tarkoitettuja talorivejä */ for (const k of ['road', 'side', 'bed', 'foot', 'park', 'land', 'curb', 'katu']) { const m = M[k]; if (!m?.isMeshStandardMaterial) continue; if (!m.envMap) m.needsUpdate = true; m.envMap = L.maaEnv; m.envMapIntensity = A.yo > .9 ? .8 : 1; }
       M.side.color.set(sn ? '#eef2f7' : w > .8 ? '#918e88' : '#c6c3bc'); M.side.roughness = w > .8 ? .4 : .9; M.bed.color.set(sn ? '#cdd2d8' : w > .8 ? '#6b6a68' : W.d.id >= 11 && W.d.id <= 15 ? '#8f8c86' : '#a9a6a0'); M.land.color.set(sn ? '#f2f6fb' : w > .8 ? '#77736a' : '#a9a596'); M.park.color.set(sn ? '#f4f8fd' : saa === 'syksy' ? '#8c8850' : w > .8 ? '#5c6b41' : '#87945a'); M.foot.color.set(sn ? '#dde3ea' : w > .8 ? '#77726a' : '#a7a094'); M.curb.color.set(sn ? '#c5cad0' : '#a19e98'); pinnatSaa(M, sn, w);
       M.water.color.set(sn ? '#b9c7d2' : A.yo > .9 ? '#0a1822' : '#1d3a48'); M.water.roughness = sn ? .75 : .1; M.water.normalScale.setScalar(sn ? .05 : w > .8 ? .34 : .22); AALTO.uAal.value = sn ? 0 : w > .8 ? 1.5 : 1; M.vesiK.color.copy(M.water.color); M.vesiK.roughness = sn ? .75 : .16; M.mark.color.set(sn ? '#d5d9de' : '#f1f1ec'); for (const l of [...W.leaves, ...(W.ruohot || [])]) l.visible = !sn; M.needle.color.set(sn ? '#c9d6d4' : '#ffffff'); M.leaf.color.set(sn ? '#c9d6d4' : '#ffffff'); maaTalvi(sn ? 1 : 0); if (M.kauko) M.kauko.color.set(sn ? '#c3cfd4' : '#ffffff'); if (M.ranta) M.ranta.color.set(sn ? '#ffffff' : w > .8 ? '#a8a49c' : '#d8d4ca'); if (M.kivi) M.kivi.color.set(sn ? '#ffffff' : '#e6e2dd'); if (M.sepeli) { M.sepeli.color.set(sn ? '#d3d8de' : w > .8 ? '#8d8a86' : '#d0ccc6'); M.nurmirata.color.set(sn ? '#e8eef4' : w > .8 ? '#9aa090' : '#ffffff'); }
@@ -651,10 +662,15 @@ export function teeValot(scene, renderer) {
   L.maaraan = (n, m) => { L.maara[n] = m; maarat(); };
   L.paivita = (t, cam, foc, vel, W, dt = .016) => { if (L.liuku > 0) L.liuku -= dt; if (L.viela && (L.viela += 1) > 20) { L.viela = 0; ilma(1); }
     if (W?.lamput && L.yo > .3) { const fx = vel.x * 1.1, fz = vel.z * 1.1, et = l => Math.hypot(l[0] - foc.x - fx, l[1] - foc.z - fz); let puu = null; for (const h of lah) { const d = h.l ? et(h.l) : 1e9, pois = !h.l || d > 62; h.k = clamp(h.k + (pois ? -dt * 3 : dt * 2.5), 0, 1); if (pois && h.k <= 0) { puu ||= W.lamput.map(l => [et(l), l]).filter(a => a[0] < 58).sort((a, b) => a[0] - b[0]); const u = puu.find(a => !lah.some(o => o.l === a[1])); h.l = u ? u[1] : null; if (u) { const q = u[1], x = q[0] - Math.sin(q[2]) * 1.7, z = q[1] - Math.cos(q[2]) * 1.7; h.p.position.set(x, 7.75, z); h.p.target.position.set(x - Math.sin(q[2]) * .8, 0, z - Math.cos(q[2]) * .8); h.p.target.updateMatrixWorld(); if (t < 1) h.k = 1; } } h.p.intensity = h.l ? (L.lumi ? 62 : 150) * L.yo * h.k : 0; } }
+    // varjon heittävät aina lähimmät lamput: kauas jäänyt vaihtaa paikkaa lähemmän kanssa ja uusi varjo häivytetään esiin
+    if (L.yo > .3) { let a = null, b = null; const e = h => (h.l[0] - foc.x) ** 2 + (h.l[1] - foc.z) ** 2; for (const h of lah) { h.p.shadow.intensity = Math.min(1, h.p.shadow.intensity + dt * 1.6); if (!h.l) continue; if (h.p.castShadow) { if (!a || e(h) > e(a)) a = h; } else if (h.k > .9 && (!b || e(h) < e(b))) b = h; } if (a && b && Math.sqrt(e(a)) > Math.sqrt(e(b)) + 9) { for (const k of ['l', 'k']) [a[k], b[k]] = [b[k], a[k]]; const x = new V3().copy(a.p.position); a.p.position.copy(b.p.position); b.p.position.copy(x); x.copy(a.p.target.position); a.p.target.position.copy(b.p.target.position); b.p.target.position.copy(x); const n = a.p.intensity; a.p.intensity = b.p.intensity; b.p.intensity = n; a.p.target.updateMatrixWorld(); b.p.target.updateMatrixWorld(); a.p.shadow.intensity = 0; } }
+    // aurinko kulkee radallaan kellon mukana
+    { const k = L.klo?.(); if (k != null && L.aikaN && Math.abs(k - (L.kloN ?? -9)) > .0011) { L.kloN = k; aurinko(L.aikaN, AJAT[L.aikaN], L.kausi, k, L.dir); sky.material.uniforms.sun.value.copy(L.dir); } }
+    IL.paivita(L.dir); paino(); if (PI_.paalla && !L.tunneli && !PI_.seis) PI_.paivita(dt, L.dir, peitto());
     sky.position.copy(cam.position); sky.material.uniforms.t.value = t; pu.t.value = t; pu.c.value.copy(cam.position); pu.v.value.copy(vel);
     { const ex = foc.x - cam.position.x, ez = foc.z - cam.position.z, el = Math.hypot(ex, ez) || 1, e = KO * .55; const c = L.apu ||= new V3(); c.set(foc.x + ex / el * e, foc.y || 0, foc.z + ez / el * e); const S = L.sm ||= new M4(), Z = L.sz ||= new M4(); S.lookAt(L.dir, new V3(), UP); Z.copy(S).invert(); c.applyMatrix4(Z); const q = 2 * KO / sun.shadow.mapSize.x; c.x = Math.round(c.x / q) * q; c.y = Math.round(c.y / q) * q; c.applyMatrix4(S); sun.target.position.copy(c); sun.position.copy(c).addScaledVector(L.dir, 280); } const o = normaalit.offset; o.x = t * .012; o.y = t * .007; AALTO.uT.value = t; if (W?.water) { const r = W.vesiR; W.water.position.x = Math.round(foc.x / r) * r; W.water.position.z = Math.round(foc.z / r) * r; }
     // tunnelissa päivänvalo sammuu
-    L.tuK = clamp((L.tuK ?? 0) + (L.tunneli ? dt * 1.4 : -dt * 1.4), 0, 1); const u = 1 - L.tuK; if (L.peru) { sun.intensity = L.peru.s * u; hemi.intensity = L.peru.h * (.12 + .88 * u); scene.environmentIntensity = L.peru.e * (.12 + .88 * u); scene.fog.density = L.peru.f + (1 - u) * .004; scene.fog.color.copy(L.peru.c).multiplyScalar(.03 + .97 * u); }
+    L.tuK = clamp((L.tuK ?? 0) + (L.tunneli ? dt * 1.4 : -dt * 1.4), 0, 1); const u = 1 - L.tuK; if (L.peru) { sun.intensity = L.peru.s * u; hemi.intensity = L.peru.h * (.12 + .88 * u); scene.environmentIntensity = L.peru.e * (.12 + .88 * u); scene.fog.density = L.peru.f + (1 - u) * .004; scene.fog.color.copy(L.peru.c).multiplyScalar(.03 + .97 * u); IL.U.lF.value.copy(scene.fog.color); IL.taso = u; }
   };
   return L;
 }

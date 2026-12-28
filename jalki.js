@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { LASI_GL } from './tuulilasi.js';
+import { TAIVAS_GL } from './ilmakeha.js';
 const VS = 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const YHT = `varying vec2 u;uniform sampler2D tZ;uniform mat4 iP,P;uniform vec2 px;
 vec3 pos(vec2 q){vec2 T=vec2(textureSize(tZ,0));q=(floor(q*T+.25)+.5)/T;float z=texture2D(tZ,q).x;vec4 p=iP*vec4(q*2.-1.,z*2.-1.,1.);return p.xyz/p.w;}
@@ -14,10 +15,10 @@ export class ValoPass extends Pass {
     const y = { tZ: { value: null }, iP: { value: new THREE.Matrix4() }, P: { value: new THREE.Matrix4() }, px: { value: new THREE.Vector2() } };
     this.m1 = new THREE.ShaderMaterial({ uniforms: { ...y }, vertexShader: VS, depthTest: false, depthWrite: false, fragmentShader: YHT + `
       void main(){vec3 p=pos(u);float D=-p.z;if(D>150.){gl_FragColor=vec4(1.,D,0.,1.);return;}vec3 n=nor(p);float vi=max(.12,dot(n,normalize(-p)));
-      float R=mix(.75,2.2,clamp(D/70.,0.,1.)),r=min(.12,R*P[1][1]*.5/D),rs=0.,s=0.;vec2 rk=mod(floor(gl_FragCoord.xy),4.);float a=(mod(rk.x*5.+rk.y*2.+mod(rk.x,2.)*rk.y,4.)*4.+mod(rk.x+rk.y*3.,4.)+.5)/16.*6.2832;
+      float R=mix(.75,2.2,clamp(D/70.,0.,1.))*mix(.17,1.,smoothstep(1.3,3.6,D)),r=min(.12,R*P[1][1]*.5/D),rs=0.,s=0.;vec2 rk=mod(floor(gl_FragCoord.xy),4.);float a=(mod(rk.x*5.+rk.y*2.+mod(rk.x,2.)*rk.y,4.)*4.+mod(rk.x+rk.y*3.,4.)+.5)/16.*6.2832;
       for(int i=0;i<12;i++){float f=(float(i)+.5)/12.,t=a+float(i)*2.39996;vec2 o=vec2(cos(t)*P[0][0]/P[1][1],sin(t))*r*f;vec3 v=pos(u+o)-p;float d=dot(v,v),k=max(0.,dot(v,n)-.014-D*.0022-sqrt(d)*.05/vi*.35);s+=k/(d+.045)*smoothstep(R*R*1.6,0.,d)*(.4+f);}
       float q=clamp(1.-s*.24*mix(.75,1.,clamp(D/20.,0.,1.)),0.,1.);gl_FragColor=vec4(mix(q,1.,smoothstep(90.,150.,D)),D,0.,1.);}` });
-    this.m2 = new THREE.ShaderMaterial({ uniforms: { ...y, tD: { value: null }, tA: { value: null }, V: { value: new THREE.Matrix4() }, iV: { value: new THREE.Matrix4() }, pa: { value: new THREE.Vector2() }, aoK: { value: 1 }, ma: { value: 0 }, ves: { value: 0 }, w0: { value: 0 }, aur: { value: new THREE.Vector3() }, aurC: { value: new THREE.Color() }, sumu: { value: 0 }, t: { value: 0 } }, vertexShader: VS, depthTest: false, depthWrite: false, fragmentShader: YHT + `
+    this.m2 = new THREE.ShaderMaterial({ uniforms: { ...y, tD: { value: null }, tA: { value: null }, V: { value: new THREE.Matrix4() }, iV: { value: new THREE.Matrix4() }, pa: { value: new THREE.Vector2() }, aoK: { value: 1 }, ma: { value: 0 }, ves: { value: 0 }, w0: { value: 0 }, aur: { value: new THREE.Vector3() }, aurC: { value: new THREE.Color() }, sumu: { value: 0 }, t: { value: 0 }, tL: { value: null }, lK: { value: 1 }, lW: { value: 0 }, lF: { value: new THREE.Color() }, lS: { value: new THREE.Vector3(0, 1, 0) } }, vertexShader: VS, depthTest: false, depthWrite: false, fragmentShader: YHT + TAIVAS_GL + `uniform vec3 lF,lS;
       uniform sampler2D tD,tA;uniform mat4 V,iV;` + LASI_GL + `uniform vec2 pa;uniform float aoK,ma,sumu,t,ves,w0;uniform vec3 aur,aurC;
       float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
@@ -27,11 +28,13 @@ export class ValoPass extends Pass {
         vec2 rn=(vec2(nn(w.xz*9.+t*2.5),nn(w.xz*9.+37.-t*2.1))-.5)*mix(.09,.024,lat)*exp(-D*.055);if(me>.5){lat=1.;rn=(vec2(nn(w.xz*.9+t*.9)+nn(w.xz*3.1-t*1.3)*.5,nn(w.xz*.9+37.-t*.8)+nn(w.xz*3.1+11.+t*1.1)*.5)-.75)*.11*exp(-D*.006);}vec3 un=normalize((V*vec4(rn.x,1.,rn.y,0.)).xyz),vd=normalize(p),r=reflect(vd,un);float F=.05+.95*pow(1.-clamp(dot(-vd,un),0.,1.),4.);
         float st=.28+D*.012+me*.25,j=ig(gl_FragCoord.xy);vec3 q=p+r*st*j;vec3 hc=vec3(0.);float hk=0.;for(int i=0;i<26;i++){q+=r*st;st*=1.17;vec4 e=P*vec4(q,1.);vec2 s=e.xy/e.w*.5+.5;if(s.x<0.||s.x>1.||s.y<0.||s.y>1.||e.w<0.)break;float z=pos(s).z,d=z-q.z;if(d>0.&&d<st*1.7+.3){vec2 b=vec2(0.,px.y*(3.+D*.05));vec3 h0=texture2D(tD,s).rgb;hc=h0*.4+(pos(s+b).z<z*1.35-2.?h0:texture2D(tD,s+b).rgb)*.3+(pos(s-b).z<z*1.35-2.?h0:texture2D(tD,s-b).rgb)*.3;if(pos(s+px*1.5).z<z*1.5-6.||pos(s-px*1.5).z<z*1.5-6.)hc*=.45;hc=min(hc,vec3(mix(1.8,.42,smoothstep(12.,55.,D))));hk=smoothstep(0.,.08,s.y)*smoothstep(0.,.05,1.-abs(s.x*2.-1.)*.5-.5+.5)*(1.-float(i)/26.)*(me>.5?1.:1.-.8*smoothstep(35.,95.,D));break;}}
         c.rgb=mix(c.rgb,hc,clamp(F*hk*(me>.5?.95:mix(.5*ma*ma,1.,lat)*min(1.,ma*1.9)*1.25*(w.y<-.06?.08:1.)*(me>.5?1.:1.-.95*smoothstep(1.01,1.12,c.g/max(max(c.r,c.b),1e-3)))),0.,.85));}}
+      // kaukaiset talot sulautuvat siihen taivaan väriin, joka niiden takana on, ja etäisyys syö sinistä valoa
+      if(!sky&&lW>.01&&D>25.){vec3 wv=normalize((iV*vec4(p,0.)).xyz);float fa=1.-exp(-D*D*sumu*sumu);vec3 ta=ilmaV(normalize(vec3(wv.x,max(wv.y,0.)*.6+.035,wv.z)),lS);c.rgb*=mix(vec3(1.),exp(-D*vec3(.6e-4,1.1e-4,2.2e-4)),lW);c.rgb=max(c.rgb+(ta-lF)*fa*lW,0.);}
       if(!sky){vec3 vd=normalize(p);c.rgb+=aurC*pow(max(dot(vd,aur),0.),7.)*(1.-exp(-D*sumu*1.6))*.42;}
       vec2 k=u-.5;c.rgb*=1.-dot(k,k)*.32;if(!(c.r+c.g+c.b<4e3))c=vec4(texture2D(tD,u+px*3.).rgb,1.);if(!(c.r+c.g+c.b<4e3))c=vec4(.05,.05,.05,1.);float kk=max(c.r,max(c.g,c.b));if(kk>9.)c.rgb*=9./kk;float lm=1.;if(lOn>.5){float gz=lasiin(p).z;if(gz>0.&&(1.-gz)*length(p)>.15)lm=.5;}gl_FragColor=vec4(max(c.rgb,0.),lm);}` });
     this.fq = new FullScreenQuad(); this.y = y;
   }
-  aseta(v, fog) { const u = this.m2.uniforms; this.marka = v.marka || 0; u.sumu.value = fog.density; u.aurC.value.copy(v.sun.color).multiplyScalar(v.sun.intensity * .22); u.aur.value.copy(v.dir).transformDirection(this.cam.matrixWorldInverse); u.t.value = performance.now() / 1000 % 1000; this.tunneli = !!v.tunneli; }
+  aseta(v, fog) { const u = this.m2.uniforms; this.marka = v.marka || 0; u.sumu.value = fog.density; u.aurC.value.copy(v.sun.color).multiplyScalar(v.sun.intensity * .22); u.aur.value.copy(v.dir).transformDirection(this.cam.matrixWorldInverse); u.t.value = performance.now() / 1000 % 1000; this.tunneli = !!v.tunneli; const q = v.ilma?.U; if (q) { u.tL.value = q.tL.value; u.lK.value = q.lK.value; u.lW.value = v.tunneli ? 0 : q.lW.value * (v.ilma.taso ?? 1); u.lF.value.copy(q.lF.value); u.lS.value.copy(v.dir); } }
   setSize(w, h) { this.w = w; this.h = h; this.ao.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); }
   render(R, kirj, luku) {
     luku = this.maailma || luku; this.lasi?.(); const c = this.cam, y = this.y, u = this.m2.uniforms; y.tZ.value = luku.depthTexture; y.P.value.copy(c.projectionMatrix); y.iP.value.copy(c.projectionMatrixInverse); u.V.value.copy(c.matrixWorldInverse); u.iV.value.copy(c.matrixWorld);

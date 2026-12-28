@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { vari, canvasTex, rnd } from './maailma.js';
 import { pukeJulkisivu, julkisivuMat, JULKI } from './julkisivut.js';
+import { teeUusitut, uusittu } from './uusitut.js';
 const B = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), CY = (r, h, x = 0, y = 0, z = 0, s = 16, r2 = r) => new THREE.CylinderGeometry(r2, r, h, s).translate(x, y, z), SP = (r, x = 0, y = 0, z = 0, a = 16, b = 12) => new THREE.SphereGeometry(r, a, b).translate(x, y, z), D2R = Math.PI / 180;
 const KU = (r, h, x, y, z, v, s = 20) => vari(new THREE.LatheGeometry(Array.from({ length: 9 }, (_, i) => { const t = i / 8 * Math.PI / 2; return new THREE.Vector2(Math.cos(t) * r + .001, Math.sin(t) * h); }), s).translate(x, y, z), v); // kupoli
 const SI = (r, h, x, y, z, v) => vari(new THREE.LatheGeometry([[.55, 0], [.92, .12], [1, .28], [.86, .46], [.5, .66], [.2, .82], [.05, 1]].map(([a, b]) => new THREE.Vector2(a * r + .001, b * h)), 18).translate(x, y, z), v); // sipulikupoli
@@ -10,7 +11,7 @@ let MM = null; const tunnetut = [];
 export async function lataaMaamerkit() {
   if (MM) return; try { const { z } = await (await fetch('maamerkit.json')).json(), raw = Uint8Array.from(atob(z), c => c.charCodeAt(0)), t = JSON.parse(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text()), v = Uint8Array.from(atob(t.v), c => c.charCodeAt(0)), V = new Int16Array(v.buffer); let o = 0; for (const m of t.m) { const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)); m.v = V.subarray(o, o += m.k * 9); m.c = b(m.c); m.t = b(m.t); tunnetut.push(m); } MM = t; } catch (e) { console.warn('Maamerkkejä ei saatu', e); MM = { m: [] }; }
 }
-export const maamerkki = (x, y) => tunnetut.some(m => Math.abs(m.x - x) < 7 && Math.abs(m.y - y) < 7);
+export const maamerkki = (x, y) => uusittu(x, y) || tunnetut.some(m => Math.abs(m.x - x) < 7 && Math.abs(m.y - y) < 7);
 const NOSTO = { 'Tuomiokirkko': 5, 'Uspenskin katedraali': 6 }, TIILI = new Set(['Uspenskin katedraali', 'Mikael Agricolan kirkko', 'Johanneksenkirkko', 'Stockmann', 'Hakaniemen halli', 'Hanasaaren voimala', 'Suvilahti', 'Paavalinkirkko', 'Vanha kauppahalli']);
 
 export const VEISTOKSET = [[-522, -838], [379.6, -1243.3], [-284.8, -1116.8], [-97.5, -818.4], [470.6, -1246.6], [-1000.6, 798], [351, -1040]];
@@ -21,7 +22,7 @@ export function teeMaamerkit(W, d, add, M, laatu) {
   const c = new THREE.Color(), maalla = (x_, y_) => { const x = x_ - OX, y = y_ - OY, f = (V, I) => { if (!V || !I) return true; for (let i = 0; i < I.length; i += 3) { const [a, b, q] = [I[i], I[i + 1], I[i + 2]], ax = V[a * 2], ay = V[a * 2 + 1], bx = V[b * 2], by = V[b * 2 + 1], cx = V[q * 2], cy = V[q * 2 + 1], den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (!den) continue; const u = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / den, v = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / den; if (u >= 0 && v >= 0 && u + v <= 1) return true; } return false; }; return f(d.landV, d.landI); };
   // ---- todelliset rakennukset ----
   for (const m of tunnetut) {
-    const e = lahin(m.x, m.y); if (e > (m.h > 55 ? 3400 : 1900) || e > 250 && !maalla(m.x, m.y)) continue; const n = m.k * 3, p = new Float32Array(n * 3), co = new Float32Array(n * 3), a = new Float32Array(n * 4), l = new Float32Array(n * 2), y0 = NOSTO[m.n] || 0, sd = TIILI.has(m.n) ? .8 : .3, sav = m.pal.map(x => new THREE.Color(x));
+    const e = lahin(m.x, m.y); if (e > (m.h > 55 ? 3400 : 1900) || e > 250 && !maalla(m.x, m.y)) continue; if (m.n === 'Vanha kauppahalli') { lista.push([m.n, m.x, m.y, e]); continue; } const n = m.k * 3, p = new Float32Array(n * 3), co = new Float32Array(n * 3), a = new Float32Array(n * 4), l = new Float32Array(n * 2), y0 = NOSTO[m.n] || 0, sd = TIILI.has(m.n) ? .8 : .3, sav = m.pal.map(x => new THREE.Color(x));
     if (JULKI[m.n]) { const J = pukeJulkisivu(m, y0), kk = JULKI[m.n].k, tee = (p, u, mat, c) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); if (c) g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.translate(m.x - OX, 0, -(m.y - OY)); g.computeVertexNormals(); add(g, mat, { c: e < 420 }); };
       for (const [alt, q] of Object.entries(J.seinat)) { const mat = julkisivuMat(m.n, alt, W, e < 450 && !d.metro); M['js_' + m.n + alt] = mat; tee(q.p, q.u, mat); }
       const K = J.katto; if (K.p.length) { const co = []; for (const i of K.c) co.push(...(kk === 'valkea' ? new THREE.Color('#f2f4f4') : m.n === 'Johanneksenkirkko' && i === 2 ? new THREE.Color('#9cc9b6') : sav[i]).toArray()); tee(K.p, K.u, M['mk_' + kk] ||= new THREE.MeshStandardMaterial({ vertexColors: true, map: KATOT(kk), roughness: kk === 'pelti' ? .5 : .85, metalness: kk === 'pelti' ? .25 : 0, side: THREE.DoubleSide }), co); }
@@ -32,6 +33,7 @@ export function teeMaamerkit(W, d, add, M, laatu) {
   }
   function jalusta() { const y0 = NOSTO['Uspenskin katedraali']; { { const k = CY(31, y0, 0, y0 / 2, 0, 26, 27), q = k.attributes.position; for (let i = 0; i < q.count; i++) { const s = 1 + (Math.sin(q.getX(i) * .9) + Math.cos(q.getZ(i) * 1.1)) * .035; q.setX(i, q.getX(i) * s); q.setZ(i, q.getZ(i) * s); } kori([vari(k, '#746d67')], 772, -1158, 0, 0); } }
   }
+  teeUusitut(W, d, add, M, lahin);
   // ---- koristeiden asettelu: x, y kartalla, kulma vastapäivään itään nähden ----
   function kori(g, x, y, deg, z, mat = M.koru, raja = 2400) { const e = lahin(x, y); if (e > raja) return null; const k = mergeGeometries(g.map(q => { q = q.index ? q.toNonIndexed() : q; q.deleteAttribute('uv'); if (mat === M.kulta || mat === M.lamp) q.deleteAttribute('color'); return q; })); k.rotateY(deg * D2R).translate(x - OX, z, -(y - OY)); k.computeBoundingSphere(); return add(k, mat, { c: e < 420 }); }
   const risti = (x, y, z, h = 2.6) => [B(.22, h, .22, x, y + h / 2, z), B(h * .5, .22, .22, x, y + h * .66, z)], ikkunat = (w, h, nx, ny, x0, y0, dx, dy, z, v = '#26313a') => { const a = []; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) a.push(vari(B(w, h, .18, x0 + i * dx, y0 + j * dy, z), v)); return a; };

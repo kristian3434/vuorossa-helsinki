@@ -156,3 +156,4 @@ body:not(.ratikka) #kisko,body.metro #kisko{display:none!important}
 @media(pointer:fine) and (max-height:700px){#talvi{top:84px}.tr{padding:6px 0}.tr button{min-height:36px}}
 
 #pbtn #bsin{background:#0f56a8;color:#fff}
+#pbtn #btorvi.soi{background:#ffc94a}

@@ -16,7 +16,8 @@ export function teeTuoli() {
   if (!runko) mallit(); const g = new THREE.Group(), v = Math.random() < .4, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .15 }), M = (geo, m) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
   M(v ? sahko : runko, mat); const py = v ? [] : [-1, 1].map(s => { const o = M(pyora, mat); o.position.set(s * .275, .3, .1); if (s < 0) o.scale.x = -1; return o; });
   const vt = ['#7c343b', '#20405a', '#3f5a43', '#5c5148', '#a87a35', '#2b3440'], h = new THREE.Group(); for (const [geo, c] of [[istuja.v, vt[Math.random() * vt.length | 0]], [istuja.p, '#ffffff']]) { const o = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, color: c, roughness: .85 })); o.castShadow = o.receiveShadow = true; h.add(o); } h.position.set(0, .54, .06); g.add(h);
-  g.userData = { pyora: py, sahko: v, nyok: h }; return g;
+  const vyo = new THREE.Mesh(mergeGeometries([vari(new THREE.TorusGeometry(.205, .012, 6, 24, Math.PI).scale(1, 1, 1).rotateX(-Math.PI / 2).translate(0, .74, .02), '#15181a'), vari(RB(.06, .045, .025, .008, .03, .745, -.19), '#c4201a')]), mat); vyo.visible = false; g.add(vyo);
+  g.userData = { pyora: py, sahko: v, nyok: h, vyo }; return g;
 }
 // lastenvaunut ja niiden työntäjä. Keula on -z kuten pyörätuolissa
 let vaRunko = null, vaKangas = null, vaPyora = null;
@@ -31,9 +32,14 @@ export function teeVaunut() {
   g.userData = { pyora: py, r: .125, sahko: true, vaunut: true, jalat }; return g;
 }
 // ramppi: sarana kynnyksessä, taitettuna levy lepää lattialla oviaukon sisäpuolella
-export function teeRamppi(L) {
+let rampB = null;
+export function teeRamppi(L, kasi) {
   if (!rampM) { const t = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#6d7478'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(20,24,26,.55)'; c.lineWidth = 2; for (let i = -h; i < w; i += 14) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke(); c.beginPath(); c.moveTo(i + h, 0); c.lineTo(i, h); c.stroke(); } c.fillStyle = '#f2c21a'; c.fillRect(0, 0, w, 20); c.fillRect(0, h - 20, w, 20); c.fillRect(w - 24, 0, 24, h); c.fillStyle = '#1b5fae'; c.fillRect(78, 78, 100, 100); c.strokeStyle = c.fillStyle = '#fff'; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.arc(118, 96, 7, 0, 7); c.fill(); c.beginPath(); c.moveTo(119, 108); c.lineTo(122, 134); c.lineTo(144, 134); c.lineTo(152, 158); c.stroke(); c.beginPath(); c.arc(121, 144, 20, 3.6, 7.0, true); c.stroke(); }, true); rampM = [STD('#8a9195', .5, .6), new THREE.MeshStandardMaterial({ map: t, roughness: .6, metalness: .3 })]; }
-  const g = new THREE.Group(), a = new THREE.Mesh(B(L, .022, .88, L / 2, -.012, 0), rampM[0]), b = new THREE.Mesh(new THREE.PlaneGeometry(L, .88).rotateX(-Math.PI / 2).translate(L / 2, .001, 0), rampM[1]), k = new THREE.Mesh(CY(.016, .9, 0, 0, 0, 8).rotateX(Math.PI / 2), rampM[0]); a.castShadow = true; a.receiveShadow = b.receiveShadow = true; g.add(a, b, k); return g;
+  const g = new THREE.Group(), a = new THREE.Mesh(B(L, .022, .88, L / 2, -.012, 0), rampM[0]), b = new THREE.Mesh(new THREE.PlaneGeometry(L, .88).rotateX(-Math.PI / 2).translate(L / 2, .001, 0), rampM[1]), k = new THREE.Mesh(CY(.016, .9, 0, 0, 0, 8).rotateX(Math.PI / 2), rampM[0]); a.castShadow = true; a.receiveShadow = b.receiveShadow = true; g.add(a, b, k);
+  if (kasi) { // bussin käsin käännettävä ramppi: keltaiset reunat ja nostolenkki pohjassa
+    rampB ||= new THREE.MeshStandardMaterial({ roughness: .6, metalness: .3, map: canvasTex(384, 384, (c, w, h) => { c.fillStyle = '#6d7478'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(20,24,26,.5)'; c.lineWidth = 2; for (let i = -h; i < w; i += 16) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + h, h); c.stroke(); c.beginPath(); c.moveTo(i + h, 0); c.lineTo(i, h); c.stroke(); } c.fillStyle = '#f2c21a'; c.fillRect(0, 0, w, 26); c.fillRect(0, h - 26, w, 26); c.fillRect(w - 30, 0, 30, h); }, true) }); b.material = rampB;
+    const y = new THREE.Mesh(mergeGeometries([vari(B(L - .05, .003, .035, L / 2, -.0245, .42), '#f2c21a'), vari(B(L - .05, .003, .035, L / 2, -.0245, -.42), '#f2c21a'), vari(B(.035, .003, .87, L - .03, -.0245, 0), '#f2c21a'), vari(new THREE.TorusGeometry(.045, .008, 6, 20).rotateX(Math.PI / 2).translate(L - .14, -.03, 0), '#15181a')]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5 })); g.add(y); }
+  return g;
 }
 // kelaus paikallisissa koordinaateissa: palauttaa true, kun reitti on ajettu
 export function kelaa(o, dt, korkeus) {

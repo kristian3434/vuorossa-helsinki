@@ -37,6 +37,6 @@ export function teeTormays() {
     }
     return tulos;
   }
-  function ihmiset(P, raskaat) { if (P.metro) return; const L = [...raskaat]; const O = L.length; for (const a of P.autot) if ((a.x - P.x) ** 2 + (a.z - P.z) ** 2 < 6400) L.push(laat(a)); for (const p of P.ihm) { const ovella = p.tila === 'sisaan' || p.tila === 'pois' && P.ovi; for (let i = ovella ? O : 0; i < L.length; i++) { const b = L[i]; if (Math.abs(p.x - b.x) + Math.abs(p.z - b.z) > 11) continue; const m = ulos(b, p.x, p.z, .3); if (m) { p.x += m[0] * m[2]; p.z += m[1] * m[2]; } } } }
+  function ihmiset(P, raskaat) { if (P.metro) return; const L = [...raskaat]; const O = L.length; for (const a of P.autot) if ((a.x - P.x) ** 2 + (a.z - P.z) ** 2 < 6400) L.push(laat(a)); for (const p of P.ihm) { if (p.tyo) continue; const ovella = p.tila === 'sisaan' || p.tila === 'pois' && P.ovi; for (let i = ovella ? O : 0; i < L.length; i++) { const b = L[i]; if (Math.abs(p.x - b.x) + Math.abs(p.z - b.z) > 11) continue; const m = ulos(b, p.x, p.z, .3); if (m) { p.x += m[0] * m[2]; p.z += m[1] * m[2]; } } } }
   return { aseta(w) { W = w; }, osat, jono, kiintea, osui, erota, ihmiset };
 }

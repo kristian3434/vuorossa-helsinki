@@ -34,7 +34,7 @@ export function valitse(i) {
   if (nimi === 'poikki') { if (i) { X.onnettomuus(); } else X.poikkeusreitti(); }
   if ((nimi === 'valit' || nimi === 'vaihto') && !i) { Q.odota = { i: kohde, t: nimi === 'valit' ? 60 : 30, kesto: 0, nimi }; P.armo = (P.armo || 0) + (nimi === 'valit' ? 65 : 35); if (nimi === 'vaihto' && kohde < P.b) { P.odot[kohde] += 5; X.lisaaVaki(kohde, 5); } }
   if (nimi === 'valit' && i) { for (let k = kohde; k < Math.min(P.b, kohde + 3); k++) P.odot[k] = Math.round(P.odot[k] * .4); } if (nimi === 'vaihto' && i) X.pist('Vaihtomatkustajat jäivät seuraavaan vuoroon', 0, -3);
-  if (nimi === 'vika') Q.raja = { s0: P.s, s1: W.stopObj[Math.min(P.b, kohde)].s - 100, yli: 0 };
+  if (nimi === 'vika') Q.raja = { s0: P.s, s1: W.stopObj[Math.min(P.b, kohde)].s - 100, yli: 0, aikaa: 5 + Math.max(0, P.v - 9) / .6 }; // aikaa jarruttaa rajoitukseen
   if (nimi === 'peli') { if (!i) { for (let k = kohde; k < Math.min(P.b, kohde + 3); k++) { P.odot[k] += 14; X.lisaaVaki(k, 14); } P.armo = (P.armo || 0) + 40; Q.palkkio = { i: kohde, p: 200, m: 4, t: 'Veit ottelun yleisön kotiin' }; } else X.pist('Osa yleisöstä jäi pysäkille', 0, -4); }
 }
 // tilanteeseen sopiva viesti
@@ -50,7 +50,7 @@ export function askel(dt, P, W) {
   else if (X.as.tap && (Q.seur -= dt) <= 0) { const n = P.v > 2 && !P.ovi && !P.suist && !P.vika && P.s < W.stopObj[P.b].s - 500 ? sopii(P, W) : null; if (n) { viesti(n); Q.seur = (130 + Math.random() * 110) / (X.as.tap > 1 ? 1.7 : 1); } else Q.seur = 6; }
   if (Q.palkkio && P.palveltu === Q.palkkio.i && !P.jono?.length && P.oviT > 2) { const k = Q.palkkio; Q.palkkio = null; X.pist(k.t, k.p, k.m); }
   if (Q.odota) { const o = Q.odota; if (P.i === o.i && P.palveltu === o.i && P.v < .1) { o.kesto += dt; if (o.kesto >= o.t) { Q.odota = null; X.pist(o.nimi === 'valit' ? 'Vuorovälit tasaantuivat' : 'Vaihtomatkustajat ehtivät kyytiin', 120, 3); } } else if (P.i > o.i) { Q.odota = null; if (o.kesto < o.t * .8) X.pist('Lähdit ennen kuin liikenteenohjaus pyysi', -40, -2); } }
-  if (Q.raja) { const r = Q.raja; if (P.s < r.s1) { if (P.v * 3.6 > 34) r.yli += dt; } else { Q.raja = null; if (r.yli < 4) X.pist('Ajoit vaihdevian ohi turvallisesti', 150, 2); else X.pist('Ajoit vaihdevian kohdalla liian kovaa', -100, -4); } }
+  if (Q.raja) { const r = Q.raja; if (P.s < r.s1) { if ((r.aikaa -= dt) < 0 && P.v * 3.6 > 34) r.yli += dt; } else { Q.raja = null; if (r.yli < 4) X.pist('Ajoit vaihdevian ohi turvallisesti', 150, 2); else X.pist('Ajoit vaihdevian kohdalla liian kovaa', -100, -4); } }
   if (Q.lupa != null && P.i > Q.lupa) Q.lupa = null;
 }
 export const raja = s => Q?.raja && s < Q.raja.s1 ? 30 : null;
