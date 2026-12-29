@@ -37,8 +37,10 @@ export const tila = () => L;
 export function alku(w, o) { W = w; viimeksi = -99; tas = 0; odV = 0; $('komm').hidden = true; if (o.jatkuu && L) { L.osa++; } else { L = { osa: 0, tap: [], pys: [], syy: {}, sanat: [], ohj: [], t: 0, matka: 0 }; kaytetyt.clear(); } L.katu = o.katu; L.valiSyy = {}; L.edEro = 0; }
 export function sano(laji, pakko) {
   if (!L || !KOM[laji]?.length || kello - viimeksi < (pakko ? 5 : 13)) return; let k = KOM[laji].filter(t => !kaytetyt.has(t)); if (!k.length) { for (const t of KOM[laji]) kaytetyt.delete(t); k = KOM[laji]; } const t = arvo(k); kaytetyt.add(t); viimeksi = kello; piilo = kello + 5.5;
-  L.sanat.push({ t, laji, huono: HUONO.has(laji), s: L.P.s, osa: L.osa }); const e = $('komm'); e.querySelector('q').textContent = t; e.className = HUONO.has(laji) ? 'huono' : ''; e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = '';
+  L.sanat.push({ t, laji, huono: HUONO.has(laji), s: L.P.s, osa: L.osa }); const e = $('komm'); e.querySelector('span').textContent = 'Matkustaja'; e.querySelector('q').textContent = t; e.className = HUONO.has(laji) ? 'huono' : ''; e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = '';
 }
+// joku ajoneuvon ulkopuolella huutaa kuljettajalle
+export function huuto(kuka, t) { if (!L) return; viimeksi = kello; piilo = kello + 4.5; const e = $('komm'); e.querySelector('span').textContent = kuka; e.querySelector('q').textContent = t; e.className = 'huono'; e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
 export function tapaus(t, p, P) { // jokainen pisteisiin vaikuttava tapahtuma kirjataan paikan kanssa
   if (!L) return; L.P = P; const laji = LAJI(t); L.tap.push({ t, p, laji, s: P.s, kmh: Math.round(Math.abs(P.vE ?? P.v) * 3.6), katu: L.katu(P.s), seur: W.d.stops[P.i]?.n || '', osa: L.osa });
   if (laji && P.mat > 0) { const paha = p < 0; if (laji === 'jarru' || laji === 'kolari' || laji === 'punainen' || laji === 'vaara' || laji === 'pyora') sano(laji, true); else if (laji === 'myoha') sano(/\b([4-9]|\d\d+) min/.test(t) ? 'paljonmyoha' : 'myoha', false); else if (Math.random() < (paha ? .8 : laji === 'reagointi' ? .8 : laji === 'korjattu' ? .6 : .22)) sano(laji, false); }

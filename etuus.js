@@ -11,10 +11,11 @@ const luokka = er => er > 60 ? 'vahva' : er < -60 ? 'heikko' : 'tavallinen';
 // matka seuraaviin valoihin ja se, onko niitä ennen vielä palvelematon pysäkki
 function edessa(P, W) { const g = W.sig[P.sg]; if (!g) return null; const d = g.s - P.s; if (d < -1) return null; const st = W.stopObj[P.i]; return { g, d, pys: !!st && P.palveltu !== P.i && st.s < g.s + 2 && st.s > P.s - 10 && !X.ohi(), ovi: !!P.ovi }; }
 export function askel(dt, P, W, T) {
-  if (!X) return; const e = edessa(P, W); if (Q && (!e || Q.i !== P.sg)) Q = null; if (!e) return;
+  if (!X) return; if (X.kulkijat) for (const g of X.kulkijat()) { const p = vaihe(g, T); if (p >= 31) S.set(g, siirto(g) - dt); } // suojatiellä kävelevä ehtii yli ennen oman suunnan vihreää
+  const e = edessa(P, W); if (Q && (!e || Q.i !== P.sg)) Q = null; if (!e) return;
   if (!Q && e.d < TUNNISTUS && !e.pys && !e.ovi) Q = { i: P.sg, g: e.g.g, v: luokka(P.er || 0), pit: 0 }; if (!Q) return; Q.v = luokka(P.er || 0); // aikataulutilanne tarkistetaan koko ajan
   const v = VOIMA[Q.v], p = vaihe(Q.g, T);
-  if (p >= 22 && p < 33) S.set(Q.g, siirto(Q.g) + Math.min(dt * (v.k - 1), 33 - p)); // risteävän suunnan vihreä lyhenee, keltainen ja suoja-ajat pysyvät
+  if (p >= 22 && p < 33 && !X.kulkijat?.().has(Q.g)) S.set(Q.g, siirto(Q.g) + Math.min(dt * (v.k - 1), 33 - p)); // risteävän suunnan vihreä lyhenee, keltainen ja suoja-ajat pysyvät
   else if (p >= PITO && p < 17 && Q.pit < v.pit && e.d > -1) { S.set(Q.g, siirto(Q.g) - dt); Q.pit += dt; Q.pitenee = true; return; } // palava vihreä pitenee
   Q.pitenee = false;
 }
