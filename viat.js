@@ -47,6 +47,7 @@ export const raja = () => V()?.vmax || null, hidaste = () => V()?.hidaste || 0, 
 // ovien sulkeminen: jumi alkaa vasta, kun kuljettaja sulkee ovia
 export function oviJumi() { if (!Q || !X) return false; if (Q.kay) return !!V().ovi; if (!Q.oviT) return false; Q.oviT = 0; kaynnista('ovi'); return true; }
 
+export const oviVika = () => !!Q?.kay && !!V().ovi;
 export function kaynnista(n) {
   const v = VIAT[n], P = X.P(); if (!v || !Q) return false; Q.kay = { n, i: 0, t: 0, p: 0, ajo: 0, seisT: 0, s0: P.s, pysI: P.palveltu === P.i ? P.i + 1 : P.i }; Q.ollut.push(n); P.lok.vikoja = (P.lok.vikoja || 0) + 1; if (v.poltin) { Q.kay.puoli = Math.random() < .5 ? -1 : 1; X.VAU.poltin(Q.kay.puoli); }
   if (v.laske) Q.virT = .25; const Ä = X.Ä; for (let i = 0; i < 3; i++) Ä.piippi?.(988, .13, .1, 'square', i * .2); if (n === 'rengas') { Ä.aito?.('pelti1', .8, .6); X.tarina(); } if (v.virta === 0) Ä.kumu?.(.4, .6);
