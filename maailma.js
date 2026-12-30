@@ -5,6 +5,7 @@ import { teeKruunusilta } from './silta.js';
 import { yo as talviYo } from './talvi.js';
 import { lankaM, langat, raideM, kiskoPala, kiskot, kiskoT, laituri, bussireuna, pinnatSaa } from './raide.js';
 import { teeKatuelama } from './katuelama.js';
+import { tasaaSeinat, kohdistaSeinat } from './seinasuunta.js';
 import { asemaU } from './asemavalo.js';
 import { aurinko, teeKevyet } from './varjot.js';
 import { levitaRaiteet } from './raidevali.js';
@@ -495,10 +496,11 @@ export function rakennaMaailma(d, vari_, laatu) { muokkaaTalot(d);
       for (let u = -w; u <= w; u += .7) for (const s of [-q, q]) { const t = P(u, s, 0); W.setCell(t[0], t[2], 2); }
       for (let u = -q; u <= q; u += .7) for (const s of [-w, w]) { const t = P(s, u, 0); W.setCell(t[0], t[2], 2); }
     }
-    for (const c of chunks.values()) if (c.p.length) {
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(c.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c.c, 3)); g.setAttribute('aA', new THREE.Float32BufferAttribute(c.a, 4)); g.setAttribute('aL', new THREE.Float32BufferAttribute(c.l, 2)); g.computeVertexNormals();
+    const suorat = new Map(), t0_ = performance.now(); for (const c of chunks.values()) if (c.p.length) {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(c.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c.c, 3)); g.setAttribute('aA', new THREE.Float32BufferAttribute(c.a, 4)); g.setAttribute('aL', new THREE.Float32BufferAttribute(c.l, 2)); g.computeVertexNormals(); tasaaSeinat(g, suorat);
       add(g, M.house, { c: true });
     }
+    if (W.seinat) kohdistaSeinat(W.seinat, suorat); W.suoraMs = performance.now() - t0_;
     if (!d.metro) for (let s = 0; s < W.len; s += 1) { const q = W.at(s); for (let k = -3; k <= 3; k++) W.cell(q.x - q.dz * k, q.z + q.dx * k) === 2 && W.setCell(q.x - q.dz * k, q.z + q.dx * k, 1); }
   }
   if (d.metro) rakennaRata(W, d, add, M, laatu);

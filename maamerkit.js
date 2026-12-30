@@ -1,5 +1,6 @@
 // Maamerkit: kaupungin 3D-aineiston todelliset muodot oikeissa väreissä ja käsin tehdyt tunnusmerkit
 import * as THREE from 'three';
+import { tasaaSeinat } from './seinasuunta.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { vari, canvasTex, rnd } from './maailma.js';
 import { pukeJulkisivu, julkisivuMat, JULKI } from './julkisivut.js';
@@ -28,7 +29,7 @@ export function teeMaamerkit(W, d, add, M, laatu) {
       const K = J.katto; if (K.p.length) { const co = []; for (const i of K.c) co.push(...(kk === 'valkea' ? new THREE.Color('#f2f4f4') : m.n === 'Johanneksenkirkko' && i === 2 ? new THREE.Color('#9cc9b6') : sav[i]).toArray()); tee(K.p, K.u, M['mk_' + kk] ||= new THREE.MeshStandardMaterial({ vertexColors: true, map: KATOT(kk), roughness: kk === 'pelti' ? .5 : .85, metalness: kk === 'pelti' ? .25 : 0, side: THREE.DoubleSide }), co); }
       lista.push([m.n, m.x, m.y, e]); if (y0 && m.n !== 'Tuomiokirkko') jalusta(m); continue; }
     for (let t = 0; t < m.k; t++) for (let k = 0; k < 3; k++) { const i = t * 3 + k, q = i * 3, vx = m.v[q] / 50, vy = m.v[q + 1] / 50, vz = m.v[q + 2] / 50; p[q] = vx; p[q + 1] = vz + y0; p[q + 2] = -vy; sav[m.c[t]].toArray(co, q); a[i * 4] = m.t[t]; a[i * 4 + 1] = sd; a[i * 4 + 2] = m.h + y0; a[i * 4 + 3] = 1900; l[i * 2] = vx; l[i * 2 + 1] = -vy; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(co, 3)); g.setAttribute('aA', new THREE.BufferAttribute(a, 4)); g.setAttribute('aL', new THREE.BufferAttribute(l, 2)); g.translate(m.x - OX, 0, -(m.y - OY)); g.computeVertexNormals(); add(g, M.house, { c: e < 420 }); lista.push([m.n, m.x, m.y, e]);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(co, 3)); g.setAttribute('aA', new THREE.BufferAttribute(a, 4)); g.setAttribute('aL', new THREE.BufferAttribute(l, 2)); g.computeVertexNormals(); tasaaSeinat(g); g.translate(m.x - OX, 0, -(m.y - OY)); add(g, M.house, { c: e < 420 }); lista.push([m.n, m.x, m.y, e]);
     if (y0 && m.n !== 'Tuomiokirkko') jalusta(m);
   }
   function jalusta() { const y0 = NOSTO['Uspenskin katedraali']; { { const k = CY(31, y0, 0, y0 / 2, 0, 26, 27), q = k.attributes.position; for (let i = 0; i < q.count; i++) { const s = 1 + (Math.sin(q.getX(i) * .9) + Math.cos(q.getZ(i) * 1.1)) * .035; q.setX(i, q.getX(i) * s); q.setZ(i, q.getZ(i) * s); } kori([vari(k, '#746d67')], 772, -1158, 0, 0); } }
