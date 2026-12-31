@@ -172,3 +172,19 @@ body:not(.ratikka) #kisko,body.metro #kisko{display:none!important}
 @media(pointer:coarse){#ilmot{width:min(250px,calc(100% - 150px))}#ilmot #vihje{font-size:15px;padding:7px 12px}#ilmot #toastit{font-size:14px;gap:4px}#ilmot .to{padding:5px 11px}}
 #ilmot.tiivis .to:nth-child(n+2),#ilmot.vain #toastit{display:none}#ilmot.kapea{width:200px}
 @media(pointer:fine) and (min-height:821px){#pbtn.kaksi{grid-template-columns:auto auto}}
+
+/* bussissa ja raitiovaunussa ei ole kulmakarttaa: napit ja pistelaatikko nousevat sen paikalle */
+body:not(.metro) #kart{display:none}
+body:not(.metro) #pbtn{top:max(14px,env(safe-area-inset-top))}
+@media(pointer:coarse) and (min-width:700px) and (min-height:600px){body:not(.metro) #pbtn{top:max(14px,env(safe-area-inset-top))!important}}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:520px){body:not(.metro) #pbtn{right:max(16px,env(safe-area-inset-right))!important}}
+@media(pointer:fine) and (orientation:landscape) and (max-height:430px){body:not(.metro) #pbtn{right:max(16px,env(safe-area-inset-right))!important}}
+@media(pointer:fine) and (max-width:740px){body:not(.metro) #pbtn{top:calc(max(14px,env(safe-area-inset-top)) + 96px)}}
+@media(pointer:fine) and (min-width:1000px) and (min-height:640px){body.sisalla:not(.metro) #pist2{top:max(14px,env(safe-area-inset-top))}}
+#vihje.raja:has(em){flex-wrap:wrap;max-width:min(330px,94vw);white-space:normal;padding-bottom:0;overflow:hidden}#vihje.raja em{flex:1 1 100%;margin:0 -16px 0 -7px;padding:6px 14px;background:var(--kel);color:var(--ink);font-style:normal;font-weight:700;font-size:16px;line-height:1.2;cursor:pointer}
+/* tabletti: napit täyttävät ensin oikean reunan polkimien yläpuolelle asti ja jatkuvat sitten uuteen sarakkeeseen vasemmalle */
+@media(pointer:coarse) and (min-width:700px) and (min-height:600px){
+ #pbtn,#pbtn.auki{--y:14px;height:calc(100dvh - max(var(--y),env(safe-area-inset-top)) - max(18px,env(safe-area-inset-bottom)) - 256px);grid-template-columns:none!important;grid-template-rows:repeat(auto-fill,46px);grid-auto-flow:column;align-content:start;direction:rtl;justify-items:start;pointer-events:none}
+ .metro #pbtn{--y:230px}#pbtn>*{direction:ltr;pointer-events:auto}#pbtn #ilma{grid-row:span 2;grid-column:auto;align-self:start}#pbtn #kap{grid-column:auto}
+}
+@media(pointer:coarse) and (orientation:portrait) and (max-width:699px){#hud:has(#pbtn.auki) #ylos{visibility:hidden}}
