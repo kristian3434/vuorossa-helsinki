@@ -17,6 +17,7 @@ import { rakennaRata } from './metro.js';
 import { valmisteleAsemat, teeAsematUlko, talonTielta } from './asemaulko.js';
 import { sivuasema, sivuLaiturit } from './asemat.js';
 import { teeMaaseutu } from './maaseutu.js';
+import { PUH, pieneksi } from './puhelin.js';
 import { teeKartta, teeMaisema, maaMateriaali, maaTalvi, lehtivalo } from './maisema.js';
 import { tee as teePinnat, pintaan, ruskaan, PIN } from './pinnat.js';
 import { teeSatama, satamassa } from './satama.js';
@@ -75,7 +76,7 @@ function alku12(d) {
 function canvasTex(w, h, draw, srgb = true, rep = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c);
+  const t = new THREE.CanvasTexture(pieneksi(c));
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 8;

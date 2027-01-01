@@ -1,6 +1,7 @@
 // Maamerkkien omat julkisivut: jokaiselle rakennukselle sen oikean ulkoasun mukainen seinäpinta
 import * as THREE from 'three';
 import { rnd } from './maailma.js';
+import { pieneksi } from './puhelin.js';
 const sek = (h, k) => { const c = new THREE.Color(h); c.r *= k; c.g *= k; c.b *= k; return '#' + c.getHexString(); };
 // J: P = ruudun leveys (m), H = korkeus (m), N = montako ruutua kuvassa, d(o, i) piirtää yhden ruudun metreinä y ylöspäin
 function kuva(J, laatu = 1) {
@@ -17,7 +18,7 @@ function kuva(J, laatu = 1) {
       if (rnd() < valo) { e.save(); polku(e, x, y, w, h, k); e.clip(); e.fillStyle = ['#ffd694', '#ffe3b4', '#ffc774', '#cfe0ff'][rnd(3.4) | 0]; e.globalAlpha = rnd(.5, 1); e.fillRect(x, y, w, h); e.globalAlpha = 1; e.fillStyle = '#000'; for (let i = 1; i <= rv; i++) e.fillRect(x + w * i / (rv + 1) - .05, y, .1, h); e.restore(); } },
     lasi(x, y, w, h, dx = 1.4, dy = 1.8, c = '#3d5864', pu = '#20292e', valo = .5) { for (let X = x; X < x + w - .05; X += dx) for (let Y = y; Y < y + h - .05; Y += dy) { const w1 = Math.min(dx, x + w - X), h1 = Math.min(dy, y + h - Y), f = rnd(.8, 1.35) * (1 + .5 * (Y - y) / h); g.fillStyle = sek(c, f); g.fillRect(X, Y, w1, h1); g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + w1, Y + h1); g.lineTo(X, Y + h1); g.fill(); g.fillStyle = pu; g.fillRect(X, Y, .08, h1); g.fillRect(X, Y, w1, .08); if (rnd() < valo) { e.fillStyle = `rgba(255,${205 + rnd(30) | 0},${140 + rnd(50) | 0},${rnd(.3, .9)})`; e.fillRect(X + .1, Y + .1, w1 - .1, h1 - .1); } } } };
   J.t?.(o, W); for (let i = 0; i < N; i++) for (const q of [g, e]) { q.save(); } for (let i = 0; i < N; i++) { g.save(); e.save(); g.translate(i * J.P, 0); e.translate(i * J.P, 0); J.d(o, i); g.restore(); e.restore(); } J.y?.(o, W);
-  const T = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = J.toista ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = 8; return t; }; return [T(c1), T(c2)];
+  const T = c => { const t = new THREE.CanvasTexture(pieneksi(c)); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = J.toista ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = 8; return t; }; return [T(c1), T(c2)];
 }
 const VA = '#f7f5ee', empire = (c, H, v = VA, P = 4.3) => ({ P, H, t: o => o.raps(c), d: o => { o.R(0, 0, P, 4.6, sek(c, .97)); for (let y = .6; y < 4.6; y += .62) o.R(0, y, P, .06, 'rgba(90,70,40,.28)'); o.ik(P / 2 - .65, 1.1, 1.3, 2.4, { k: 1, kehys: v }); const h = H - 6.4; o.pil(-.42, 5.2, .84, h, v); o.pil(P - .42, 5.2, .84, h, v); o.ik(P / 2 - .65, 6.2, 1.3, 3, { kehys: v, penkki: v, rh: 2 }); o.R(P / 2 - .95, 9.55, 1.9, .3, v); if (h > 10) o.ik(P / 2 - .65, 11.3, 1.3, 2.4, { kehys: v, penkki: v }); if (h > 14.5) o.ik(P / 2 - .6, 15.5, 1.2, 1.5, { kehys: v }); }, y: o => { o.lis(4.6, .5, v); o.lis(H - 1.2, 1.2, v); } });
 const GR = '#b3917f', KI = '#a39a8e', TI = '#a5492f', KUP = '#55786c';

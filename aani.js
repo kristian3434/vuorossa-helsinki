@@ -1,5 +1,6 @@
 // Äänet: oikeat äänitteet (aanet.json, lähteet index.html:ssä) ja niitä täydentävä synteesi. Ennen latausta soi pelkkä synteesi.
 import { teeVaunuaani, teeBussiaani } from './vaunuaani.js';
+import { PUH } from './puhelin.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = Math.random;
 export function moottoriNayte(sr, kuorma) { // 6-sylinterinen diesel, 1000 r/min, saumaton silmukka
   const n = Math.round(sr * 1.92), d = new Float32Array(n), J = 96, vali = n / J, syl = [1, .86, 1.07, .93, 1.12, .9], osat = kuorma ? [[68, 1, 13], [131, .9, 19], [205, .75, 26], [318, .6, 34], [512, .5, 50], [905, .25, 80]] : [[58, 1, 16], [104, .7, 24], [182, .32, 34], [640, .3, 80], [980, .3, 120], [1620, .2, 170]];
@@ -11,6 +12,8 @@ export function kelloNayte(sr) { // raitiovaunun kello: epäharmoniset osaääne
 }
 export function kolahdusNayte(sr) { const n = sr * .22 | 0, d = new Float32Array(n); let l = 0; for (let i = 0; i < n; i++) { const t = i / sr; l += ((R() * 2 - 1) - l) * .16; d[i] = Math.sin(6.2832 * (74 - t * 90) * t) * Math.exp(-24 * t) + l * 1.4 * Math.exp(-40 * t) + Math.sin(6.2832 * 412 * t) * .28 * Math.exp(-60 * t) + Math.sin(6.2832 * 1130 * t) * .1 * Math.exp(-90 * t); d[i] *= Math.min(1, i / 30); } return d; }
 
+// puhelimessa äänet puretaan yksi kerrallaan yksikanavaisina ja 24 kHz:n taajuudella: muistia kuluu viidesosa
+const puraa = (c, a) => new Promise((ok, ei) => { let d = c; if (PUH) try { d = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 24000); } catch { d = c; } const r = d.decodeAudioData(a, b => { if (!PUH || b.numberOfChannels < 2) return ok(b); const m = c.createBuffer(1, b.length, b.sampleRate), q = m.getChannelData(0), x = b.getChannelData(0), y = b.getChannelData(1); for (let i = 0; i < q.length; i++) q[i] = (x[i] + y[i]) * .5; ok(m); }, ei); r?.catch?.(ei); });
 let PAKETTI = null; const haePaketti = () => PAKETTI ||= fetch('aanet.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { PAKETTI = null; throw e; });
 export function teeAanet(as, Luokka) {
   const Ä = { c: null }; let N = null, tila = { ratikka: false, sahko: false };
@@ -43,7 +46,7 @@ export function teeAanet(as, Luokka) {
   }
   // oikeat äänitteet: silmukat soivat jatkuvasti ja niiden voimakkuutta ohjataan, kerrat soitetaan tarvittaessa
   async function lataa(c) {
-    const p = await haePaketti(), B = {}; await Promise.all(Object.entries(p).map(async ([n, [b, l, T]]) => { const a = Uint8Array.from(atob(b), q => q.charCodeAt(0)).buffer; B[n] = { b: await new Promise((ok, ei) => { const r = c.decodeAudioData(a, ok, ei); r?.catch?.(ei); }), l, T }; })); if (!N || N.c !== c) return;
+    const p = await haePaketti(), B = {}, yksi = async ([n, [b, l, T]]) => { const a = Uint8Array.from(atob(b), q => q.charCodeAt(0)).buffer; B[n] = { b: await puraa(c, a), l, T }; }; if (PUH) { PAKETTI = null; for (const e of Object.entries(p)) await yksi(e); } else await Promise.all(Object.entries(p).map(yksi)); if (!N || N.c !== c) return;
     const r = { B }, sil = (n, to, va = Math.random()) => { const { b, l } = B[n], s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = .1; s.loopEnd = Math.min(b.duration, .1 + l); g.gain.value = 0; s.connect(g).connect(to); s.start(0, .1 + va * l * .9); return { r: s.playbackRate, g: g.gain }; };
     r.alip = c.createBiquadFilter(); r.alip.type = 'lowpass'; r.alip.frequency.value = 1800; r.alip.connect(N.bus); r.ulko = c.createBiquadFilter(); r.ulko.type = 'lowpass'; r.ulko.frequency.value = 14000; r.ulko.connect(N.m); // ulkoäänet vaimenevat ohjaamossa
     for (const n of ['kaupunki', 'sade', 'meri', 'tuuli', 'vaki', 'puhe', 'askeleet', 'lumiaskeleet']) r[n] = sil(n, r.ulko); r.sadekatto = sil('sadekatto', N.m); r.dieselJ = sil('dieselJ', r.alip); r.dieselT = sil('dieselT', r.alip); r.dieselV = sil('dieselV', r.alip); r.kiskot = sil('kiskot', N.rat); r.metro = sil('metro', N.rat); r.ilma1 = sil('ilmastointi', N.bus); r.ilma2 = sil('ilmastointi', N.rat);
