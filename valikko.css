@@ -231,3 +231,35 @@ body:not(.metro) #pbtn{top:max(14px,env(safe-area-inset-top))}
 @media(pointer:coarse) and (orientation:landscape) and (max-height:520px){#hud #kisko{left:var(--l);right:auto;height:96px}#hud #pbtn.auki{width:min(720px,calc(100% - 24px))}#hud #pbtn.auki>button:not(#btauko,#bkam,#blisaa){flex:1 1 18%;height:40px!important}#hud #pbtn #ilma{flex:1 1 38%}#hud #pbtn.auki>#blisaa{margin-right:calc(100% - 220px)}#hud :is(#vika,#ohjaus){width:min(400px,46%)}#hud #pito{right:0;bottom:calc(100% + 54px)}}
 @media(pointer:coarse) and (orientation:landscape) and (max-height:520px){#ilmot,.metro #ilmot{width:min(276px,calc(60vw - 262px))}#hud #kart{top:auto;right:auto;left:var(--l);bottom:var(--ala);width:116px}#ilmot #vihje{font-size:15px}}
 @media(max-width:392px){#reuna{padding:7px 9px 11px!important;font-size:13.5px!important}}#reuna b{white-space:nowrap}
+/* puhelin vaakasuunnassa: pisteet, pito ja jarruvoima ovat oikean nappiryhmän vasemmalla puolella, joten mikään ei mene päällekkäin matalassakaan ruudussa */
+@media(pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ #hud #pist2{right:calc(var(--r) + 200px)}
+ #hud #pito{position:fixed;right:calc(var(--r) + 200px);bottom:auto;top:calc(max(var(--m3),12px) + 6px)}
+ /* jarruvoima on rajoitusmerkin ja jarrupolkimen välissä, jotta se ei peitä ohjaamon näyttöjä */
+ #hud #jv,#hud:has(#reuna:not([hidden])) #jv{right:calc(var(--r) + 84px);bottom:calc(var(--ala) + 100px);width:76px;height:36px;min-height:0;flex-wrap:wrap;align-content:center;justify-content:center;gap:0;padding:0 2px;font-size:12.5px;line-height:15px;text-align:center}#hud #jv>*{flex:1 1 100%;width:auto;min-width:0;text-align:center}#hud #jv>:has(#jvb),#hud #jv>#jvb{display:none}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:520px) and (max-width:620px){#hud #pist2{display:none}}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:385px){#hud #ratti{width:136px;height:136px}#hud #reuna{left:calc(var(--l) + 146px);bottom:var(--ala);width:150px;font-size:14px}}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:520px) and (max-width:620px){#hud #pito{top:calc(var(--m2) + 6px)}}
+/* matala vaakaruutu: avattu valikko mahtuu kokonaan ruutuun */
+@media(pointer:coarse) and (orientation:landscape) and (max-height:385px){#hud #pbtn.auki{gap:6px!important}#hud #pbtn.auki>button:not(#btauko,#bkam,#blisaa){flex:1 1 14%;height:36px!important;font-size:13.5px!important;padding:0 5px!important}#hud #pbtn.auki #ilma{flex:1 1 30%;height:36px;min-height:0}#pbtn.auki #ilma button{height:36px!important;min-width:46px!important}#pbtn.auki #ilma>div{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 4px;height:36px;line-height:1.1}#pbtn.auki #ilma small{display:none}#hud #pbtn.auki #kap{flex:1 1 30%;min-height:0;height:36px;padding:0 8px}}
+/* ---- puhelin: vain olennainen näkyvissä, loput kolmen pisteen valikossa tai esiin tarvittaessa ---- */
+@media(pointer:coarse) and (orientation:portrait) and (max-width:560px),(pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ body{--pan:#101c25a6}
+ #hud #ylos{min-width:0!important;min-height:0;height:38px;flex-wrap:nowrap;align-items:center;gap:0 9px;padding:0 11px 0 47px;max-width:min(330px,calc(100% - 24px))!important;border-radius:10px}
+ #hud #nro{left:5px;top:5px;width:35px;height:28px;line-height:28px;font-size:19px;border-radius:6px}#hud #nro.pitka{font-size:14px}
+ #hud #pys{flex:0 1 auto;min-width:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#hud :is(#mat,#ero){position:static;font-size:15px;white-space:nowrap}#hud #mat{order:3}#hud #rivi{order:4}
+ #hud #klo{display:none}#hud #pysl{display:none}#hud #pysl.stop{display:block;order:5;flex:none;margin:0;padding:2px 6px;border-radius:5px;background:#d3281b;font-size:0}#hud #pysl.stop::after{content:"STOP";font:700 12px/1.2 Barlow,Arial,sans-serif;color:#fff}
+ body:not(.m-lahto) #hud #ero.hyva{display:none}
+ #hud #pist2{display:none}#hud:has(#pbtn.auki) #pist2{display:block}#hud #jv{display:none!important}#hud #pito:not(.huono){display:none}
+ #hud #pbtn:not(.auki)>:not(#blisaa){display:none!important}#hud #pbtn>:is(#blisaa,#btauko,#bkam){height:38px!important}#hud #pbtn>:is(#blisaa,#btauko){width:46px;min-width:46px}#pbtn>#blisaa{order:-3}#pbtn.auki>#btauko{order:-2}#pbtn.auki>#bkam{order:-1}#hud #pbtn.auki>#blisaa{margin-right:0}#hud #pbtn.auki>#bkam{margin-right:calc(100% - 210px)}#pbtn.auki::after{inset:44px -4px -6px}
+ #hud :is(#kaasu,#jarru,#kisko){width:70px;border-radius:12px;background:#101c2559;border:1.5px solid #ffffff38;font-size:15px;text-shadow:0 1px 3px #000a}#hud #kisko{background:#7a1f16a6;font-size:13.5px;height:62px}#hud #kaasu{height:108px}#hud #jarru{height:84px;right:calc(var(--r) + 78px)}
+ #hud #nop{background:none!important;padding:0;width:auto;height:38px;line-height:38px;bottom:calc(var(--ala) + 114px);text-shadow:0 1px 4px #000c,0 0 2px #000c}#hud #kmh{font-size:31px}#hud #nop small{font-size:13px}#hud #raja{width:36px;height:36px;line-height:26px;font-size:16px;border-width:5px;right:calc(var(--r) + 90px);bottom:calc(var(--ala) + 115px)}
+ #hud :is(#ovi,#vv,#vo){bottom:calc(var(--ala) + 160px);height:42px}#hud #ovi{right:var(--r);width:96px}#hud :is(#vv,#vo){right:calc(var(--r) + 102px);width:42px}body:not(.m-ovi) #hud #ovi{visibility:hidden}body:not(.m-vv) #hud #vv,body:not(.m-vo) #hud #vo{display:none}body.m-vv.m-vo #hud #vv{right:calc(var(--r) + 150px)}body:not(.m-ovi) #hud :is(#vv,#vo){right:var(--r)}body.m-vv.m-vo:not(.m-ovi) #hud #vv{right:calc(var(--r) + 48px)}
+ body:not(.m-kisko) #hud #kisko{display:none}.metro #hud #ovi{width:130px}
+ #hud #ratti{width:132px;height:132px;opacity:.8}#hud #reuna{width:128px;padding:5px 9px 8px;font-size:13px}#hud #reuna div>:first-child{display:none}#hud #reuna i{height:6px;margin-top:4px}#reunaP{width:12px;height:12px;margin:-6px}
+ #ilmot #vihje{font-size:14px;padding:6px 10px;background:#2b78cfc7}#ilmot .to{font-size:13px;padding:4px 9px}#ilmot #toastit .to:nth-last-child(n+2){display:none}
+ #hud #pito,#hud #pito.huono{position:absolute;right:0;top:auto;bottom:calc(100% + 2px)}body:is(.m-ovi,.m-vv,.m-vo) #hud #pito{bottom:calc(100% + 54px)}
+}
+@media(pointer:coarse) and (orientation:portrait) and (max-width:560px){#hud #kisko{right:calc(var(--r) + 156px)}#hud #reuna{bottom:calc(var(--ala) + 140px)}#hud #kart{top:calc(var(--m1) + 8px);width:88px}}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:520px){#hud #reuna{left:calc(var(--l) + 140px);bottom:var(--ala);width:118px}#hud #kart{width:84px}#hud #kisko{height:84px}#hud #pist2{right:calc(var(--r) + 200px)}}
