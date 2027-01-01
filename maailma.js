@@ -18,7 +18,8 @@ import { rakennaRata } from './metro.js';
 import { valmisteleAsemat, teeAsematUlko, talonTielta } from './asemaulko.js';
 import { sivuasema, sivuLaiturit } from './asemat.js';
 import { teeMaaseutu } from './maaseutu.js';
-import { PUH, pieneksi } from './puhelin.js';
+import { varaaItakeskus, teeItakeskus } from './itakeskus.js';
+import { PUH, pieneksi, sumenna } from './puhelin.js';
 import { teeKartta, teeMaisema, maaMateriaali, maaTalvi, lehtivalo } from './maisema.js';
 import { tee as teePinnat, pintaan, ruskaan, PIN } from './pinnat.js';
 import { teeSatama, satamassa } from './satama.js';
@@ -127,7 +128,7 @@ const hehku = canvasTex(128, 128, (g, w) => {
   g.fillStyle = q; g.fillRect(0, 0, w, w);
 }, true, false);
 const varjo = canvasTex(64, 128, (g, w, h) => {
-  g.filter = 'blur(9px)'; g.fillStyle = '#000'; g.fillRect(14, 14, w - 28, h - 28);
+  g.filter = 'blur(9px)'; g.fillStyle = '#000'; g.fillRect(14, 14, w - 28, h - 28); sumenna(g, w, h, 9);
 }, true, false);
 const lehti = canvasTex(256, 256, (g, w, h) => {
   for (let i = 0; i < 190; i++) {
@@ -443,7 +444,7 @@ export function rakennaMaailma(d, vari_, laatu) { muokkaaTalot(d);
   }
   // merkit ja pylväät eivät saa olla ajoneuvon tiellä: etäisyys reitin keskilinjaan, myös lähtöpysäkin takana
   { const H = new Set(), o = {}, kk = (x, z) => (Math.round(x) + 32768) * 65536 + Math.round(z) + 32768; for (let s = -45; s < W.len + 8; s += .8) { const q = W.at(s, o), x = q.x, z = q.z; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (i * i + j * j < 5) H.add(kk(x + i * .85, z + j * .85)); } W.reitilla = (x, z) => H.has(kk(x, z)); const H2 = new Set(); for (let s = -20; s < W.len + 8; s += 1) { const q = W.at(s, o); for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) if (i * i + j * j < 20) H2.add(kk(q.x + i, q.z + j)); } W.kapea = (x, z) => H2.has(kk(x, z)); }
-  valmisteleAsemat(W, d);
+  varaaItakeskus(W, d); valmisteleAsemat(W, d);
   W.kartta = teeKartta(W, d); { const H = new Map(), kk = (x, z) => (Math.floor(x / 5) + 4096) * 8192 + Math.floor(z / 5) + 4096; W.lisaaEste = (x, z, r, t) => { if (r < .2 && W.kapea(x, z)) return; const k = kk(x, z); (H.get(k) || H.set(k, []).get(k)).push([x, z, r, t]); }; W.esteet = (x, z, f) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = H.get(kk(x + i * 5, z + j * 5)); if (l) for (const e of l) if (f(e)) return e; } return null; }; }
   // oikeat talot
   {
@@ -571,7 +572,7 @@ export function rakennaMaailma(d, vari_, laatu) { muokkaaTalot(d);
     W.sig = teeLiikennevalot(W, d, M); teeViitat(W, d, add, M, laatu);
     W.axis = d.axis;
   }
-  teeMaisema(W, d, add, M, laatu, PIIR); W.merkit = teeMaamerkit(W, d, add, M, laatu); teeSatama(W, d, add, M, laatu); teeMaisemat(W, d, add, M, laatu); if (d.maa) teeMaaseutu(W, d, add); teeAsematUlko(W, d, add, M, laatu); teeKatuelama(W, d, M, laatu);
+  teeMaisema(W, d, add, M, laatu, PIIR); W.merkit = teeMaamerkit(W, d, add, M, laatu); teeSatama(W, d, add, M, laatu); teeMaisemat(W, d, add, M, laatu); if (d.maa) teeMaaseutu(W, d, add); teeAsematUlko(W, d, add, M, laatu); teeItakeskus(W, d, add, M, laatu); teeKatuelama(W, d, M, laatu);
   // ajo-opasteet
   {
     const sh = new THREE.Shape([[-.75, 0], [0, .85], [.75, 0], [.75, .6], [0, 1.45], [-.75, .6]].map(p => new THREE.Vector2(...p))), g = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2);
@@ -653,7 +654,7 @@ export function teeValot(scene, renderer) {
       const M = W.M, sn = S.snow, w = S.wet; W.U.uYo.value = yo > .3 ? yo : yo * .35; W.U.uTop.value.copy(top).multiplyScalar(dim); W.U.uHor.value.copy(hor).multiplyScalar(dim); W.U.uTal.value.copy(tal.material.uniforms.k.value).multiply(new C('#a8947a')); W.U.uLumi.value = sn; if (W.kukkaG) W.kukkaG.visible = !sn; if (W.talviG) { W.talviG.visible = !!sn; talviYo(A.yo > .9); }
       M.road.color.set(sn ? '#d3d8de' : w > .8 ? '#5c6066' : w ? '#74777b' : '#9a9c9e'); M.road.roughness = sn ? .8 : w > .8 ? .2 : w ? .5 : .93; /* maan lammikoissa näkyy vain taivas, ei autojen kylkiin tarkoitettuja talorivejä */ for (const k of ['road', 'side', 'bed', 'foot', 'park', 'land', 'curb', 'katu']) { const m = M[k]; if (!m?.isMeshStandardMaterial) continue; if (!m.envMap) m.needsUpdate = true; m.envMap = L.maaEnv; m.envMapIntensity = A.yo > .9 ? .8 : 1; }
       M.side.color.set(sn ? '#eef2f7' : w > .8 ? '#918e88' : '#c6c3bc'); M.side.roughness = w > .8 ? .4 : .9; M.bed.color.set(sn ? '#cdd2d8' : w > .8 ? '#6b6a68' : W.d.id >= 11 && W.d.id <= 15 ? '#8f8c86' : '#a9a6a0'); M.land.color.set(sn ? '#f2f6fb' : w > .8 ? '#77736a' : '#a9a596'); M.park.color.set(sn ? '#f4f8fd' : saa === 'syksy' ? '#8c8850' : w > .8 ? '#5c6b41' : '#87945a'); M.foot.color.set(sn ? '#dde3ea' : w > .8 ? '#77726a' : '#a7a094'); M.curb.color.set(sn ? '#c5cad0' : '#a19e98'); pinnatSaa(M, sn, w);
-      M.water.color.set(sn ? '#b9c7d2' : A.yo > .9 ? '#0a1822' : '#1d3a48'); M.water.roughness = sn ? .75 : .1; M.water.normalScale.setScalar(sn ? .05 : w > .8 ? .34 : .22); AALTO.uAal.value = sn ? 0 : w > .8 ? 1.5 : 1; M.vesiK.color.copy(M.water.color); M.vesiK.roughness = sn ? .75 : .16; M.mark.color.set(sn ? '#d5d9de' : '#f1f1ec'); for (const l of [...W.leaves, ...(W.ruohot || [])]) l.visible = !sn; M.needle.color.set(sn ? '#c9d6d4' : '#ffffff'); M.leaf.color.set(sn ? '#c9d6d4' : '#ffffff'); maaTalvi(sn ? 1 : 0); KOHDE.saa(sn, yo); if (M.kauko) M.kauko.color.set(sn ? '#c3cfd4' : '#ffffff'); if (M.ranta) M.ranta.color.set(sn ? '#ffffff' : w > .8 ? '#a8a49c' : '#d8d4ca'); if (M.kivi) M.kivi.color.set(sn ? '#ffffff' : '#e6e2dd'); if (M.sepeli) { M.sepeli.color.set(sn ? '#d3d8de' : w > .8 ? '#8d8a86' : '#d0ccc6'); M.nurmirata.color.set(sn ? '#e8eef4' : w > .8 ? '#9aa090' : '#ffffff'); }
+      M.water.color.set(sn ? '#b9c7d2' : A.yo > .9 ? '#0a1822' : '#1d3a48'); M.water.roughness = sn ? .75 : .1; M.water.normalScale.setScalar(sn ? .05 : w > .8 ? .34 : .22); AALTO.uAal.value = sn ? 0 : w > .8 ? 1.5 : 1; M.vesiK.color.copy(M.water.color); M.vesiK.roughness = sn ? .75 : .16; M.mark.color.set(sn ? '#d5d9de' : '#f1f1ec'); for (const l of [...W.leaves, ...(W.ruohot || [])]) l.visible = !sn; M.needle.color.set(sn ? '#c9d6d4' : '#ffffff'); M.leaf.color.set(sn ? '#c9d6d4' : '#ffffff'); maaTalvi(sn ? 1 : 0); KOHDE.saa(sn, yo); W.itak?.saa(sn, yo); if (M.kauko) M.kauko.color.set(sn ? '#c3cfd4' : '#ffffff'); if (M.ranta) M.ranta.color.set(sn ? '#ffffff' : w > .8 ? '#a8a49c' : '#d8d4ca'); if (M.kivi) M.kivi.color.set(sn ? '#ffffff' : '#e6e2dd'); if (M.sepeli) { M.sepeli.color.set(sn ? '#d3d8de' : w > .8 ? '#8d8a86' : '#d0ccc6'); M.nurmirata.color.set(sn ? '#e8eef4' : w > .8 ? '#9aa090' : '#ffffff'); }
       if (M.ruoho) M.ruoho.color.set(saa === 'syksy' ? '#a39a60' : w > .8 ? '#6f8a4e' : '#8dab5a'); for (const k of ['side', 'park', 'land', 'foot']) { const m = M[k]; m.userData.map ??= m.map; const n = sn ? null : m.userData.map; if (m.map !== n) { m.map = n; m.needsUpdate = true; } }
       if (W.sillanValo) W.sillanValo.emissiveIntensity = yo > .3 ? 5 : 0;
       const on = yo > .3; M.lamp.emissiveIntensity = on ? 7 : 0; if (M.nimi) M.nimi.emissiveIntensity = Math.min(1, yo) * 1.1; M.pool.opacity = on ? (sn ? .13 : .42) * yo : 0; W.pool.visible = on; for (const a of W.julkisivut || []) a.emissiveIntensity = on ? .85 * yo : 0; for (const a of W.ads || []) a.emissiveIntensity = on ? .75 : .1; for (const a of W.kilvet || []) a.emissiveIntensity = on ? .5 : .14;

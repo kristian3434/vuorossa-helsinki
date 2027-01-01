@@ -7,7 +7,7 @@ const PI = Math.PI, DS = THREE.DoubleSide, F = '"Barlow Semi Condensed", Barlow,
 let D = null;
 export async function lataaAsemat() { if (D) return; try { const j = await (await fetch('asemaulko.json')).json(); for (const r of j.r) for (const k of ['x', 'y', 'mo']) { let s = 0; r[k] = r[k].map(v => (s += v) / (k === 'mo' ? 100 : 10)); } D = j; } catch (e) { console.warn('Asemien ulkotietoja ei saatu', e); D = { s: [], r: [] }; } }
 // länsimetron ja Itäkeskuksen asemarakennukset pysäkkien vieressä: [nimi, ruotsi, laji, pituus, leveys]
-const PAV = { 'Aalto-yliopisto': ['Aalto-universitetet', 'aalto', 34, 13], 'Keilaniemi': ['Kägeludden', 'keila', 34, 13], 'Itäkeskus': ['Östra centrum', 'tiili', 18, 10] };
+const PAV = { 'Aalto-yliopisto': ['Aalto-universitetet', 'aalto', 34, 13], 'Keilaniemi': ['Kägeludden', 'keila', 34, 13] }; // Itäkeskuksen terminaali on tiedostossa itakeskus.js
 const TYY = { 'Kalasatama': { p: '#7a3f31', k: '#cfcac0', l: '#e3b45c' }, 'Kulosaari': { p: '#33443c', k: '#a9aca6', l: '#c9cdc6' }, 'Herttoniemi': { p: '#8c877c', k: '#a8a398', l: '#c65a3a' }, 'Myllypuro': { p: '#2f4038', k: '#b9b8b2', l: '#d8d6cd' }, 'Siilitie': { p: '#5a5e60', k: '#a5672f', l: '#d9d4c8' }, 'Kontula': { p: '#5f6468', k: '#a9abad', l: '#d9a73a' }, 'Mellunmäki': { p: '#6b7d90', k: '#cfcfcb', l: '#e6e3da' } };
 // rakennukset, joiden paikka tunnetaan: [nimi, ruotsi, x, y, suunta, pituus, leveys]
 const KIINT = [['Sörnäinen', 'Sörnäs', 828.8, 996.7, .9994, .035, 28, 7]];

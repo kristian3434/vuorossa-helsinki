@@ -9,13 +9,13 @@ const vie = (a, b, u) => a + (b - a) * u;
 // työvaiheet: m = kävele pisteeseen, t = ajastettu liike, ovi = ohjaamon ovi auki tai kiinni, od = odota ovea
 export const kuskiUlos = o => [
   { t: .5, f: (k, u, a) => { k.th = vie(a.th, -.7, u); } },
-  { t: .8, f: (k, u, a) => { k.ist = 1 - u; k.th = vie(a.th, -H, u); k.x = vie(a.x, -.34, u); k.z = vie(a.z, -6.95, u); } },
+  { t: .8, f: (k, u, a) => { k.ist = 1 - u; k.th = vie(a.th, -H, u); k.x = vie(a.x, -.23, u); k.z = vie(a.z, -6.95, u); } },
   { t: .35, f: (k, u) => { k.kahva = u; } }, { ovi: 1 },
   { t: .55, f: (k, u) => { k.kahva = 1; } }, { t: .25, f: (k, u) => { k.kahva = 1 - u; } },
-  { m: [.24, -6.66] }, { m: [.3, -6.05] }, { ovi: 0 }, { m: [.06, -5.3] }, { m: [.05, o.z - 1.05] }, { m: [.7, o.z - .36] }, { m: [o.xs + .28, o.z - .36] }, { m: [o.xs + .6, o.z - .7], loppu: 1 }, { t: .4, f: (k, u, a) => { k.th = a.th + kulma(Math.PI - a.th) * u; } }];
+  { m: [.27, -6.74] }, { m: [.265, -6.46], v: 1 }, { m: [.02, -6.08], v: 1.1 }, { ovi: 0 }, { m: [-.02, -5.3] }, { m: [0, o.z - .8] }, { m: [.7, o.z - .36] }, { m: [o.xs + .28, o.z - .36] }, { m: [o.xs + .6, o.z - .7], loppu: 1 }, { t: .4, f: (k, u, a) => { k.th = a.th + kulma(Math.PI - a.th) * u; } }];
 export const kuskiSisaan = o => [
-  { m: [o.xs + .4, o.z - .4] }, { m: [.7, o.z - .36] }, { m: [.05, o.z - 1.05] }, { m: [.06, -5.3] }, { m: [.32, -6.0], loppu: 1 }, { t: .3, f: (k, u) => { k.kahva = u; } }, { ovi: 1 }, { t: .25, f: (k, u) => { k.kahva = 1 - u; } }, { od: .8 },
-  { m: [.2, -6.68] }, { m: [-.3, -6.95], loppu: 1 }, { ovi: 0 }, { t: .35, f: (k, u, a) => { k.th = a.th + kulma(-H - a.th) * u; } }, { od: 0 },
+  { m: [o.xs + .4, o.z - .4] }, { m: [.7, o.z - .36] }, { m: [0, o.z - .8] }, { m: [-.02, -5.3] }, { m: [.02, -6.02], loppu: 1 }, { t: .3, f: (k, u) => { k.kahva = u; } }, { ovi: 1 }, { t: .25, f: (k, u) => { k.kahva = 1 - u; } }, { od: .8 },
+  { m: [.265, -6.44], v: 1 }, { m: [.27, -6.72], v: 1 }, { m: [-.23, -6.94], loppu: 1 }, { ovi: 0 }, { t: .35, f: (k, u, a) => { k.th = a.th + kulma(-H - a.th) * u; } }, { od: 0 },
   { t: .85, f: (k, u, a) => { k.ist = u; k.th = vie(a.th, -.5, u); k.x = vie(a.x, PENKKI[0], u); k.z = vie(a.z, PENKKI[1], u); } }, { t: .4, f: (k, u, a) => { k.th = vie(a.th, 0, u); } }];
 export function uusiKuski(p, o) { Object.assign(p, { kO: new V3(), kV: new V3(), kOw: 0, kVw: 0, ist: 1, kum: 0 }); return { p, x: PENKKI[0], z: PENKKI[1], th: 0, ist: 1, kum: 0, vx: 0, vz: 0, kahva: 0, vai: kuskiUlos(o) }; }
 // palauttaa true, kun vaiheet on tehty. api: { ohO, ovi(v), kork(x) }

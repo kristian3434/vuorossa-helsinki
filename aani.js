@@ -1,6 +1,7 @@
 // Äänet: oikeat äänitteet (aanet.json, lähteet index.html:ssä) ja niitä täydentävä synteesi. Ennen latausta soi pelkkä synteesi.
 import { teeVaunuaani, teeBussiaani } from './vaunuaani.js';
 import { PUH } from './puhelin.js';
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = Math.random;
 export function moottoriNayte(sr, kuorma) { // 6-sylinterinen diesel, 1000 r/min, saumaton silmukka
   const n = Math.round(sr * 1.92), d = new Float32Array(n), J = 96, vali = n / J, syl = [1, .86, 1.07, .93, 1.12, .9], osat = kuorma ? [[68, 1, 13], [131, .9, 19], [205, .75, 26], [318, .6, 34], [512, .5, 50], [905, .25, 80]] : [[58, 1, 16], [104, .7, 24], [182, .32, 34], [640, .3, 80], [980, .3, 120], [1620, .2, 170]];
@@ -19,7 +20,7 @@ export function teeAanet(as, Luokka) {
   const Ä = { c: null }; let N = null, tila = { ratikka: false, sahko: false };
   const buf = (c, d) => { const b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d, 0); return b; };
   function rakenna(c) {
-    const m = c.createGain(), comp = c.createDynamicsCompressor(); m.gain.value = .75; comp.threshold.value = -14; comp.ratio.value = 4; m.connect(comp).connect(c.destination);
+    const m = c.createGain(), comp = c.createDynamicsCompressor(); m.gain.value = PUH ? 1.1 : .75; /* puhelimen pieni kaiutin tarvitsee enemmän */ comp.threshold.value = -14; comp.ratio.value = 4; m.connect(comp).connect(c.destination);
     const ir = c.createBuffer(2, c.sampleRate * 1.1, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let l = 0; for (let i = 0; i < d.length; i++) { const t = i / c.sampleRate; l += ((R() * 2 - 1) - l) * (.5 - t * .35); d[i] = l * Math.exp(-5.2 * t) * (t < .012 ? .2 : 1); } } // katukuilun kaiku
     const kai = c.createConvolver(), kg = c.createGain(); kai.buffer = ir; kg.gain.value = .3; kai.connect(kg).connect(m); const ulos = c.createGain(); ulos.connect(m); ulos.connect(kai);
     const nb = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = R() * 2 - 1;
@@ -46,14 +47,20 @@ export function teeAanet(as, Luokka) {
   }
   // oikeat äänitteet: silmukat soivat jatkuvasti ja niiden voimakkuutta ohjataan, kerrat soitetaan tarvittaessa
   async function lataa(c) {
-    const p = await haePaketti(), B = {}, yksi = async ([n, [b, l, T]]) => { const a = Uint8Array.from(atob(b), q => q.charCodeAt(0)).buffer; B[n] = { b: await puraa(c, a), l, T }; }; if (PUH) { PAKETTI = null; for (const e of Object.entries(p)) await yksi(e); } else await Promise.all(Object.entries(p).map(yksi)); if (!N || N.c !== c) return;
-    const r = { B }, sil = (n, to, va = Math.random()) => { const { b, l } = B[n], s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = .1; s.loopEnd = Math.min(b.duration, .1 + l); g.gain.value = 0; s.connect(g).connect(to); s.start(0, .1 + va * l * .9); return { r: s.playbackRate, g: g.gain }; };
+    const p = await haePaketti(), B = {}, yksi = async ([n, [b, l, T]]) => { const a = Uint8Array.from(atob(b), q => q.charCodeAt(0)).buffer; try { B[n] = { b: await Promise.race([puraa(c, a), new Promise((_, ei) => setTimeout(() => ei(new Error('aikaraja')), 20000))]), l, T }; } catch (e) { if (++huti > 12) throw e; console.warn('Äänite ' + n + ' ei auennut', e); } }; let huti = 0; /* yksi rikkinäinen äänite ei mykistä muita */ if (PUH) { PAKETTI = null; for (const e of Object.entries(p)) await yksi(e); } else await Promise.all(Object.entries(p).map(yksi)); if (!N || N.c !== c) return;
+    const r = { B }, sil = (n, to, va = Math.random()) => { const { b, l } = B[n] || { b: c.createBuffer(1, c.sampleRate, c.sampleRate), l: .8 }, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = .1; s.loopEnd = Math.min(b.duration, .1 + l); g.gain.value = 0; s.connect(g).connect(to); s.start(0, .1 + va * l * .9); return { r: s.playbackRate, g: g.gain }; };
     r.alip = c.createBiquadFilter(); r.alip.type = 'lowpass'; r.alip.frequency.value = 1800; r.alip.connect(N.bus); r.ulko = c.createBiquadFilter(); r.ulko.type = 'lowpass'; r.ulko.frequency.value = 14000; r.ulko.connect(N.m); // ulkoäänet vaimenevat ohjaamossa
     for (const n of ['kaupunki', 'sade', 'meri', 'tuuli', 'vaki', 'puhe', 'askeleet', 'lumiaskeleet']) r[n] = sil(n, r.ulko); r.sadekatto = sil('sadekatto', N.m); r.dieselJ = sil('dieselJ', r.alip); r.dieselT = sil('dieselT', r.alip); r.dieselV = sil('dieselV', r.alip); r.kiskot = sil('kiskot', N.rat); r.metro = sil('metro', N.rat); r.ilma1 = sil('ilmastointi', N.bus); r.ilma2 = sil('ilmastointi', N.rat);
     r.poliisi = sil('poliisi', N.slp); r.ambulanssi = sil('ambulanssi', N.slp); r.jp = c.createStereoPanner(); r.jp.connect(N.ulos); r.ohijuna = sil(B.raOhi ? 'raOhi' : 'ohijuna', r.jp); r.auto = N.ohi.map(o => sil('auto', o.solmu)); r.vaunu = B.meKiihd && B.raKiihd ? teeVaunuaani(c, B, N.m) : null; r.bussi = B.buLasti ? teeBussiaani(c, B, N.m) : null; N.r = r;
   }
   Ä.lataa = c => lataa(c).catch(e => console.warn('Äänitteitä ei saatu, soitetaan synteesi', e));
-  Ä.paalle = () => { if (!as.aani) return; if (Ä.c) { Ä.c.resume(); return; } try { const c = Ä.c = Luokka ? new Luokka() : new (window.AudioContext || window.webkitAudioContext)(); rakenna(c); Ä.lataa(c); } catch (e) { Ä.c = null; console.warn('Ääni ei käynnisty', e); } };
+  // iPhone ja iPad: ilman toistolupaa äänetön tila mykistää pelin. Puhelun, lukituksen tai sovelluksen vaihdon jälkeen selain jättää äänet pysäyksiin, joten seuraava kosketus herättää ne.
+  let hl = null; const lupa = () => { try { if (navigator.audioSession) { if (navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; return; } } catch { } if (Luokka || !IOS) return; // vanhempi iOS: hiljainen äänisilmukka avaa saman toiston
+    try { if (!hl) { const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), t = (o, x) => { for (let i = 0; i < 4; i++) b[o + i] = x.charCodeAt(i); }; t(0, 'RIFF'); v.setUint32(4, 36 + n, true); t(8, 'WAVE'); t(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); t(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44); hl = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); hl.loop = true; hl.setAttribute('playsinline', ''); } if (hl.paused) hl.play()?.catch?.(() => { }); } catch { } };
+  Ä.soiko = () => !!Ä.c && Ä.c.state === 'running';
+  Ä.heraa = () => { if (!Ä.c || !as.aani || Ä.c.state === 'closed') return; lupa(); if (Ä.c.state !== 'running') Ä.c.resume()?.catch?.(() => { }); };
+  if (!Luokka) { for (const n of ['touchend', 'pointerup', 'click', 'keydown']) document.addEventListener(n, () => { if (!Ä.soiko()) Ä.heraa(); }, { capture: true, passive: true }); document.addEventListener('visibilitychange', () => { if (document.hidden) hl?.pause(); else Ä.heraa(); }); addEventListener('pageshow', () => Ä.heraa()); }
+  Ä.paalle = () => { if (!as.aani) return; lupa(); if (Ä.c) { Ä.heraa(); return; } try { const c = Ä.c = Luokka ? new Luokka() : new (window.AudioContext || window.webkitAudioContext)(); rakenna(c); Ä.lataa(c); } catch (e) { Ä.c = null; console.warn('Ääni ei käynnisty', e); } };
   Ä.rakenna = c => { Ä.c = c; rakenna(c); };
   const soi = (b, g, r = 1, d = 0, to) => { const c = Ä.c, s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.playbackRate.value = r; a.gain.value = g; s.connect(a).connect(to || N.ulos); s.start(c.currentTime + d); };
   const ok = () => Ä.c && as.aani;
