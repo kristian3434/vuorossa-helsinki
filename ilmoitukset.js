@@ -1,6 +1,6 @@
 // Näppäinmerkinnät nappeihin ja ilmoitusten paikka: vasen reuna, oikea reuna tai keskellä
 const $ = i => document.getElementById(i);
-const NAPIT = { btauko: 'P', bkam: 'C', bpal: 'R', bkello: 'H', btorvi: '7', bvalo: 'L', bohj: 'O', bsis: '5', bkul: 'nolla', bsin: 'G', bpuo: '8', bkis: 'B', bpyy: 'V', bpes: '9', blas: 'J', blip: 'K', ilmaM: 'M', ilmaP: 'U', btalvi: '6', bhuol: 'Y', bkuul: 'Z', blai: 'I', bradio: 'N', bkoko: 'Ä', vv: 'Q', vo: 'E', laiteKu: 'Z', laiteX: 'I', talviX: '6', jatkav: 'P' };
+const NAPIT = { bpap: '9', btauko: 'P', bkam: 'C', bpal: 'R', bkello: 'H', btorvi: '7', bvalo: 'L', bohj: 'O', bsis: '5', bkul: 'nolla', bsin: 'G', bpuo: '8', bkis: 'B', bpyy: 'V', bpes: '9', blas: 'J', blip: 'K', ilmaM: 'M', ilmaP: 'U', btalvi: '6', bhuol: 'Y', bkuul: 'Z', blai: 'I', bradio: 'N', bkoko: 'Ä', vv: 'Q', vo: 'E', laiteKu: 'Z', laiteX: 'I', talviX: '6', jatkav: 'P' };
 for (const [i, k] of Object.entries(NAPIT)) { const b = $(i); if (b) { b.dataset.n = k; b.setAttribute('aria-keyshortcuts', k === 'nolla' ? '0' : k); } }
 addEventListener('keydown', e => { if (e.key?.toLowerCase() === 'ä' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !$('hud').hidden && !$('bkoko').hidden) $('bkoko').click(); });
 const alue = document.createElement('div'); alue.id = 'ilmot'; alue.hidden = true; $('hud').insertBefore(alue, $('ohjaus')); let tila = 0;

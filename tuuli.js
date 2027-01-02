@@ -7,7 +7,7 @@ const TYYP = { selkea: 3, pilvi: 4.5, kostea: 5, sade: 7.5, sumu: 1, syksy: 7, l
 const SUUNTA = ['pohjoisesta', 'koillisesta', 'idästä', 'kaakosta', 'etelästä', 'lounaasta', 'lännestä', 'luoteesta'];
 export const suunta = d => SUUNTA[Math.round((((d % 360) + 360) % 360) / 45) % 8];
 // kylkipinta-ala m² tyypeittäin
-const ALA = { diesel: 34, sahko: 35, nivel: 53, artic: 88, x54: 102, metro: 270 };
+const ALA = { diesel: 34, sahko: 35, nivel: 53, artic: 88, x54: 102, metro: 270, vanha: 28 };
 export const nyt = { x: 0, z: 0, u: 0, pit: 0, sivu: 0, suoja: 1, puuska: 0, U: 0 }; // u paikallinen nopeus, pit vastatuuli +, sivu oikealle +
 let S = { U: 3, G: 4.5, d: 225, d0: 225 }, K = null, kerr = 1, hae = null, t = 0, sT = 0, sK = 1, hT = 0;
 const kohde = saa => { const n = hae?.(); if (n && n.tu !== null && n.tu !== undefined) return { U: n.tu, G: Math.max(n.tg ?? 0, n.tu * 1.2), d: n.ts ?? 225 }; const U = (TYYP[saa] ?? 4) * kerr; return { U, G: U * 1.55, d: S.d0 ?? 225 }; };
