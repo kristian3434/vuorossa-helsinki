@@ -16,6 +16,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { rakennaRata } from './metro.js';
 import { valmisteleAsemat, teeAsematUlko, talonTielta } from './asemaulko.js';
+import { museonPuut } from './kansallismuseo.js';
+import { varaaSisaankaynti, teeSisaankaynti } from './sisaankaynti.js';
 import { sivuasema, sivuLaiturit } from './asemat.js';
 import { teeMaaseutu } from './maaseutu.js';
 import { varaaItakeskus, teeItakeskus } from './itakeskus.js';
@@ -444,7 +446,7 @@ export function rakennaMaailma(d, vari_, laatu) { muokkaaTalot(d);
   }
   // merkit ja pylväät eivät saa olla ajoneuvon tiellä: etäisyys reitin keskilinjaan, myös lähtöpysäkin takana
   { const H = new Set(), o = {}, kk = (x, z) => (Math.round(x) + 32768) * 65536 + Math.round(z) + 32768; for (let s = -45; s < W.len + 8; s += .8) { const q = W.at(s, o), x = q.x, z = q.z; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (i * i + j * j < 5) H.add(kk(x + i * .85, z + j * .85)); } W.reitilla = (x, z) => H.has(kk(x, z)); const H2 = new Set(); for (let s = -20; s < W.len + 8; s += 1) { const q = W.at(s, o); for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) if (i * i + j * j < 20) H2.add(kk(q.x + i, q.z + j)); } W.kapea = (x, z) => H2.has(kk(x, z)); }
-  varaaItakeskus(W, d); valmisteleAsemat(W, d);
+  varaaItakeskus(W, d); valmisteleAsemat(W, d); varaaSisaankaynti(W, d);
   W.kartta = teeKartta(W, d); { const H = new Map(), kk = (x, z) => (Math.floor(x / 5) + 4096) * 8192 + Math.floor(z / 5) + 4096; W.lisaaEste = (x, z, r, t) => { if (r < .2 && W.kapea(x, z)) return; const k = kk(x, z); (H.get(k) || H.set(k, []).get(k)).push([x, z, r, t]); }; W.esteet = (x, z, f) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = H.get(kk(x + i * 5, z + j * 5)); if (l) for (const e of l) if (f(e)) return e; } return null; }; }
   // oikeat talot
   {
@@ -528,7 +530,7 @@ export function rakennaMaailma(d, vari_, laatu) { muokkaaTalot(d);
     const PT = new Map(); for (const h of d.gh) { const k = Math.round(h[0] / 40) + '_' + Math.round(h[1] / 40); (PT.get(k) || PT.set(k, []).get(k)).push(h); } // puu ei kasva pientalon läpi
     const talossa = t => { const i = Math.round(t[0] / 40), j = Math.round(t[1] / 40); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const h of PT.get((i + a) + '_' + (j + b)) || []) { const X = t[0] - h[0], Y = t[1] - h[1], c = Math.cos(h[2]), q = Math.sin(h[2]); if (Math.abs(X * c + Y * q) < h[3] / 2 + 1 && Math.abs(-X * q + Y * c) < h[4] / 2 + 1) return true; } return false; };
     const kirkolla = t => { const a = t[0] - 345.15, b = t[1] + 943.8, u = a * .9987 + b * .0506, v = a * .0506 - b * .9987; return u > -44.5 && u < 44.5 && v > -38.5 && v < 57.5 && (v > 36 || u < 34); }; // tuomiokirkon terassi ja portaat
-    const ce = new Map(); for (const t of d.tr) { const [x, y] = sp(t); if (W.uralla(x, -y) || W.aukiolla(x, -y) || talossa(t) || kirkolla(t) || W.paha(x, -y, 1.1)) continue; if (t[2] === 2 && Math.hypot(t[0], t[1] + 700) < 2300) t[2] = 0; const k = Math.round(x / 220) + '_' + Math.round(y / 220) + '_' + t[2]; (ce.get(k) || ce.set(k, []).get(k)).push([x, y, t[2]]); }
+    museonPuut(d); const ce = new Map(); for (const t of d.tr) { const [x, y] = sp(t); if (W.uralla(x, -y) || W.aukiolla(x, -y) || talossa(t) || kirkolla(t) || W.paha(x, -y, 1.1)) continue; if (t[2] === 2 && Math.hypot(t[0], t[1] + 700) < 2300) t[2] = 0; const k = Math.round(x / 220) + '_' + Math.round(y / 220) + '_' + t[2]; (ce.get(k) || ce.set(k, []).get(k)).push([x, y, t[2]]); }
     W.leaves = []; const m = new M4(), q = new Q4(), c = new C();
     for (const l of ce.values()) {
       const k = K[l[0][2]], a = new THREE.InstancedMesh(k.t, M.bark, l.length), b = new THREE.InstancedMesh(k.k, l[0][2] === 2 ? M.needle : M.leaf, l.length);
@@ -572,7 +574,7 @@ export function rakennaMaailma(d, vari_, laatu) { muokkaaTalot(d);
     W.sig = teeLiikennevalot(W, d, M); teeViitat(W, d, add, M, laatu);
     W.axis = d.axis;
   }
-  teeMaisema(W, d, add, M, laatu, PIIR); W.merkit = teeMaamerkit(W, d, add, M, laatu); teeSatama(W, d, add, M, laatu); teeMaisemat(W, d, add, M, laatu); if (d.maa) teeMaaseutu(W, d, add); teeAsematUlko(W, d, add, M, laatu); teeItakeskus(W, d, add, M, laatu); teeKatuelama(W, d, M, laatu);
+  teeMaisema(W, d, add, M, laatu, PIIR); W.merkit = teeMaamerkit(W, d, add, M, laatu); teeSatama(W, d, add, M, laatu); teeMaisemat(W, d, add, M, laatu); if (d.maa) teeMaaseutu(W, d, add); teeAsematUlko(W, d, add, M, laatu); teeSisaankaynti(W, add); teeItakeskus(W, d, add, M, laatu); teeKatuelama(W, d, M, laatu);
   // ajo-opasteet
   {
     const sh = new THREE.Shape([[-.75, 0], [0, .85], [.75, 0], [.75, .6], [0, 1.45], [-.75, .6]].map(p => new THREE.Vector2(...p))), g = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2);

@@ -34,7 +34,7 @@ function mats(M) {
   MATS = { tiili: { mat: S(tiili, .88), uv: 2.3 }, kivi: { mat: S(kivi, .85), uv: 4 }, kupari: { mat: S(kup, .55, { metalness: .12 }), uv: 2.4 }, koru: { mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, side: THREE.DoubleSide }) }, lasi: { mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .12, metalness: .5, envMapIntensity: 1.2 }) }, rappaus: { mat: S(rap, .82), uv: 7 } }; MATS.lasiA = { mat: MATS.lasi.mat.clone() }; MATS.lasiA.mat.emissive.set('#ffc47a'); MATS.lasiA.mat.emissiveIntensity = 0; for (const k of ['tiili', 'kivi', 'kupari', 'koru', 'rappaus']) lumeen(MATS[k].mat); return MATS;
 }
 const KUP = '#a6d0c6', KUPT = '#7dab9f', GRA = '#b3a69b';
-export { Pino, mats, BX, LI, PY, tanko, levy, rengas, kaariaukko, V2, V3, D2R, sav };
+export { Pino, mats, lumeen, BX, LI, PY, tanko, levy, rengas, kaariaukko, V2, V3, D2R, sav };
 
 // ================= Uspenskin katedraali =================
 export function teeUspenski(add, M, OX, OY, lahella) {
